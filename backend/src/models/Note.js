@@ -46,6 +46,11 @@ async function findNotesByUser(userId, { search = '', tag = '', pinned = false }
   };
 }
 
+async function findNoteById(id, userId) {
+  const db = await readDb();
+  return db.notes.find((n) => n._id === id && n.user === userId) || null;
+}
+
 async function createNote({ user, title, content = '', tags = [], pinned = false }) {
   const now = new Date().toISOString();
   return updateDb((db) => {
@@ -100,6 +105,7 @@ async function deleteNoteById(id, userId) {
 
 module.exports = {
   findNotesByUser,
+  findNoteById,
   createNote,
   updateNoteById,
   toggleNotePin,

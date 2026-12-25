@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   findNotesByUser,
+  findNoteById,
   createNote,
   updateNoteById,
   toggleNotePin,
@@ -44,6 +45,19 @@ router.get('/', async (req, res) => {
   } catch (err) {
     console.error('Get notes error:', err);
     return res.status(500).json({ error: 'Failed to load notes.' });
+  }
+});
+
+router.get('/:id', async (req, res) => {
+  try {
+    const note = await findNoteById(req.params.id, req.user.id);
+    if (!note) {
+      return res.status(404).json({ error: 'Note not found.' });
+    }
+    return res.json({ note });
+  } catch (err) {
+    console.error('Get single note error:', err);
+    return res.status(500).json({ error: 'Failed to load note.' });
   }
 });
 
