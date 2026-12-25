@@ -53,6 +53,7 @@
   const noteContentInput = document.getElementById('note-content');
   const noteContentStats = document.getElementById('note-content-stats');
   const noteTagsInput = document.getElementById('note-tags');
+  const noteColorPicker = document.getElementById('note-color-picker');
   const notePinnedInput = document.getElementById('note-pinned');
   const noteError = document.getElementById('note-error');
 
@@ -319,6 +320,9 @@
   function createNoteCard(note) {
     const card = document.createElement('article');
     card.className = `note-card${note.pinned ? ' is-pinned' : ''}`;
+    if (note.color && note.color !== 'default') {
+      card.dataset.color = note.color;
+    }
 
     const head = document.createElement('div');
     head.className = 'note-card-head';
@@ -449,6 +453,27 @@
   noteTitleInput.addEventListener('input', updateTitleCounter);
   noteContentInput.addEventListener('input', updateContentStats);
 
+  let selectedNoteColor = 'default';
+
+  function setSelectedColor(color) {
+    selectedNoteColor = color || 'default';
+    if (!noteColorPicker) return;
+    noteColorPicker.querySelectorAll('.color-swatch').forEach((btn) => {
+      const isMatch = btn.dataset.color === selectedNoteColor;
+      btn.classList.toggle('is-selected', isMatch);
+      btn.setAttribute('aria-checked', String(isMatch));
+    });
+  }
+
+  if (noteColorPicker) {
+    noteColorPicker.addEventListener('click', (e) => {
+      const btn = e.target.closest('.color-swatch');
+      if (btn) {
+        setSelectedColor(btn.dataset.color);
+      }
+    });
+  }
+
   // Note modal
   function openNoteDialog(note = null) {
     state.editingNoteId = note ? note._id : null;
@@ -459,6 +484,7 @@
     updateContentStats();
     noteTagsInput.value =
       note && Array.isArray(note.tags) ? note.tags.join(', ') : '';
+    setSelectedColor(note && note.color ? note.color : 'default');
     notePinnedInput.checked = Boolean(note && note.pinned);
     noteError.hidden = true;
     noteDialog.showModal();
@@ -493,13 +519,13 @@
       if (state.editingNoteId) {
         await api(`/api/notes/${state.editingNoteId}`, {
           method: 'PUT',
-          body: JSON.stringify({ title, content, tags, pinned }),
+          body: JSON.stringify({ title, content, tags, pinned, color: selectedNoteColor }),
         });
         showToast('Note updated.');
       } else {
         await api('/api/notes', {
           method: 'POST',
-          body: JSON.stringify({ title, content, tags, pinned }),
+          body: JSON.stringify({ title, content, tags, pinned, color: selectedNoteColor }),
         });
         showToast('Note created.');
       }

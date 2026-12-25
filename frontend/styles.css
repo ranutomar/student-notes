@@ -485,6 +485,67 @@ body {
   border-color: color-mix(in srgb, var(--pin-accent) 60%, var(--border));
 }
 
+.note-card[data-color="blue"] {
+  background-color: light-dark(#eef4ff, #172136);
+}
+.note-card[data-color="green"] {
+  background-color: light-dark(#ecfbf2, #14281f);
+}
+.note-card[data-color="amber"] {
+  background-color: light-dark(#fff7e6, #2b2213);
+}
+.note-card[data-color="rose"] {
+  background-color: light-dark(#fff0f3, #2d1820);
+}
+.note-card[data-color="purple"] {
+  background-color: light-dark(#f4f0ff, #221b33);
+}
+
+.field-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.color-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.color-swatch[data-color="default"] {
+  background-color: var(--surface);
+}
+.color-swatch[data-color="blue"] {
+  background-color: light-dark(#dbeafe, #2563eb);
+}
+.color-swatch[data-color="green"] {
+  background-color: light-dark(#d1fae5, #10b981);
+}
+.color-swatch[data-color="amber"] {
+  background-color: light-dark(#fef3c7, #d97706);
+}
+.color-swatch[data-color="rose"] {
+  background-color: light-dark(#ffe4e6, #e11d48);
+}
+.color-swatch[data-color="purple"] {
+  background-color: light-dark(#ede9fe, #7c3aed);
+}
+
+.color-swatch.is-selected {
+  border-color: var(--text);
+  transform: scale(1.12);
+}
+
 .note-card-head {
   display: flex;
   align-items: flex-start;
