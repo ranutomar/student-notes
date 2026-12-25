@@ -51,6 +51,7 @@
   const noteTitleInput = document.getElementById('note-title');
   const noteTitleCount = document.getElementById('note-title-count');
   const noteContentInput = document.getElementById('note-content');
+  const noteContentStats = document.getElementById('note-content-stats');
   const noteTagsInput = document.getElementById('note-tags');
   const notePinnedInput = document.getElementById('note-pinned');
   const noteError = document.getElementById('note-error');
@@ -437,7 +438,16 @@
     }
   }
 
+  function updateContentStats() {
+    if (!noteContentStats) return;
+    const text = noteContentInput.value;
+    const trimmed = text.trim();
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+    noteContentStats.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${text.length} chars`;
+  }
+
   noteTitleInput.addEventListener('input', updateTitleCounter);
+  noteContentInput.addEventListener('input', updateContentStats);
 
   // Note modal
   function openNoteDialog(note = null) {
@@ -446,6 +456,7 @@
     noteTitleInput.value = note ? note.title : '';
     updateTitleCounter();
     noteContentInput.value = note ? note.content || '' : '';
+    updateContentStats();
     noteTagsInput.value =
       note && Array.isArray(note.tags) ? note.tags.join(', ') : '';
     notePinnedInput.checked = Boolean(note && note.pinned);
