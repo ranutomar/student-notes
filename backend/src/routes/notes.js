@@ -9,6 +9,7 @@ const {
   toggleNotePin,
   toggleNoteArchive,
   deleteNoteById,
+  deleteArchivedNotesByUser,
 } = require('../models/Note');
 const { requireAuth } = require('../middleware/auth');
 
@@ -225,6 +226,16 @@ router.post('/:id/duplicate', async (req, res) => {
   } catch (err) {
     console.error('Duplicate note error:', err);
     return res.status(500).json({ error: 'Failed to duplicate note.' });
+  }
+});
+
+router.delete('/archived', async (req, res) => {
+  try {
+    const deletedCount = await deleteArchivedNotesByUser(req.user.id);
+    return res.json({ deletedCount, message: `Cleared ${deletedCount} archived note(s).` });
+  } catch (err) {
+    console.error('Clear archived notes error:', err);
+    return res.status(500).json({ error: 'Failed to clear archived notes.' });
   }
 });
 

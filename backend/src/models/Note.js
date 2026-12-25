@@ -177,6 +177,14 @@ async function exportUserNotes(userId) {
     }));
 }
 
+async function deleteArchivedNotesByUser(userId) {
+  return updateDb((db) => {
+    const before = db.notes.length;
+    db.notes = db.notes.filter((n) => !(n.user === userId && n.archived));
+    return before - db.notes.length;
+  });
+}
+
 module.exports = {
   findNotesByUser,
   findNoteById,
@@ -187,4 +195,5 @@ module.exports = {
   toggleNotePin,
   toggleNoteArchive,
   deleteNoteById,
+  deleteArchivedNotesByUser,
 };
