@@ -418,10 +418,17 @@
     editBtn.textContent = 'Edit';
     editBtn.addEventListener('click', () => openNoteDialog(note));
 
+    const copyTextBtn = document.createElement('button');
+    copyTextBtn.type = 'button';
+    copyTextBtn.className = 'btn btn-ghost btn-sm';
+    copyTextBtn.textContent = 'Clipboard';
+    copyTextBtn.title = 'Copy note text to clipboard';
+    copyTextBtn.addEventListener('click', () => copyNoteToClipboard(note));
+
     const dupBtn = document.createElement('button');
     dupBtn.type = 'button';
     dupBtn.className = 'btn btn-ghost btn-sm';
-    dupBtn.textContent = 'Copy';
+    dupBtn.textContent = 'Duplicate';
     dupBtn.title = 'Duplicate note';
     dupBtn.addEventListener('click', () => duplicateNote(note));
 
@@ -437,7 +444,7 @@
     delBtn.textContent = 'Delete';
     delBtn.addEventListener('click', () => openDeleteDialog(note));
 
-    actions.append(editBtn, dupBtn, arcBtn, delBtn);
+    actions.append(editBtn, copyTextBtn, dupBtn, arcBtn, delBtn);
     foot.append(date, actions);
     card.appendChild(foot);
 
@@ -481,6 +488,16 @@
       emptySubtitle.textContent = hasFilter
         ? 'Try clearing your search or switching tag filters.'
         : 'Create your first study note to get started.';
+    }
+  }
+
+  async function copyNoteToClipboard(note) {
+    const text = note.content ? `${note.title}\n\n${note.content}` : note.title;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied note text to clipboard.');
+    } catch {
+      showToast('Clipboard access unavailable.');
     }
   }
 
