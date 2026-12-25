@@ -58,6 +58,9 @@
   const emptySubtitle = document.getElementById('empty-subtitle');
 
   const newNoteBtn = document.getElementById('new-note-btn');
+  const shortcutsBtn = document.getElementById('shortcuts-btn');
+  const shortcutsDialog = document.getElementById('shortcuts-dialog');
+  const shortcutsClose = document.getElementById('shortcuts-close');
   const emptyNewBtn = document.getElementById('empty-new-btn');
   const mobileFab = document.getElementById('mobile-fab');
 
@@ -1195,6 +1198,11 @@
     });
   }
 
+  if (shortcutsBtn && shortcutsDialog) {
+    shortcutsBtn.addEventListener('click', () => shortcutsDialog.showModal());
+    shortcutsClose.addEventListener('click', () => shortcutsDialog.close());
+  }
+
   // Global keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     if (!state.user) return;
@@ -1210,6 +1218,9 @@
       e.preventDefault();
       searchInput.focus();
       searchInput.select();
+    } else if (e.key === '?' && shortcutsDialog) {
+      e.preventDefault();
+      shortcutsDialog.showModal();
     }
   });
 

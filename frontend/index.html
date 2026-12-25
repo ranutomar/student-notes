@@ -100,6 +100,10 @@
             + New Note
           </button>
 
+          <button type="button" id="shortcuts-btn" class="btn btn-ghost btn-icon desktop-only" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+            ?
+          </button>
+
           <button type="button" class="btn btn-ghost btn-icon theme-toggle-btn" aria-label="Toggle color theme" title="Toggle theme">
             <span class="theme-icon-dark" aria-hidden="true">☾</span>
             <span class="theme-icon-light" aria-hidden="true">☀</span>
@@ -306,6 +310,21 @@
       <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
       <button value="clear" class="btn btn-danger">Clear All</button>
     </form>
+  </dialog>
+
+  <!-- Keyboard Shortcuts Dialog -->
+  <dialog id="shortcuts-dialog" class="modal modal-sm" aria-labelledby="shortcuts-title" closedby="any">
+    <div class="modal-header">
+      <h1 id="shortcuts-title" class="modal-title">Keyboard Shortcuts</h1>
+      <button type="button" id="shortcuts-close" class="btn btn-ghost btn-icon" aria-label="Close shortcuts">✕</button>
+    </div>
+    <ul class="shortcuts-list">
+      <li><kbd>n</kbd><span>Create a new note</span></li>
+      <li><kbd>/</kbd><span>Focus search bar</span></li>
+      <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd><span>Save note in editor</span></li>
+      <li><kbd>?</kbd><span>Open this shortcuts guide</span></li>
+      <li><kbd>Esc</kbd><span>Close open dialog</span></li>
+    </ul>
   </dialog>
 
   <script src="/app.js"></script>
