@@ -62,6 +62,7 @@
   const notePreviewToggle = document.getElementById('note-preview-toggle');
   const notePreviewBox = document.getElementById('note-preview-box');
   const noteTagsInput = document.getElementById('note-tags');
+  const noteTagSuggestions = document.getElementById('note-tag-suggestions');
   const noteColorPicker = document.getElementById('note-color-picker');
   const notePinnedInput = document.getElementById('note-pinned');
   const noteError = document.getElementById('note-error');
@@ -772,6 +773,36 @@
     });
   }
 
+  function renderTagSuggestions() {
+    if (!noteTagSuggestions) return;
+    noteTagSuggestions.innerHTML = '';
+    const current = new Set(
+      noteTagsInput.value
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const suggestions = state.tags.filter((t) => !current.has(t)).slice(0, 8);
+    for (const tag of suggestions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tag-pill';
+      btn.textContent = `+ #${tag}`;
+      btn.addEventListener('click', () => {
+        const existing = noteTagsInput.value
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean);
+        existing.push(tag);
+        noteTagsInput.value = existing.join(', ');
+        renderTagSuggestions();
+      });
+      noteTagSuggestions.appendChild(btn);
+    }
+  }
+
+  noteTagsInput.addEventListener('input', renderTagSuggestions);
+
   // Note modal
   function openNoteDialog(note = null) {
     state.editingNoteId = note ? note._id : null;
@@ -783,6 +814,7 @@
     setPreviewMode(false);
     noteTagsInput.value =
       note && Array.isArray(note.tags) ? note.tags.join(', ') : '';
+    renderTagSuggestions();
     setSelectedColor(note && note.color ? note.color : 'default');
     notePinnedInput.checked = Boolean(note && note.pinned);
     noteError.hidden = true;
