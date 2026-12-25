@@ -104,6 +104,45 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+router.post('/import', async (req, res) => {
+  try {
+    const rawNotes = Array.isArray(req.body.notes) ? req.body.notes : null;
+    if (!rawNotes) {
+      return res.status(400).json({ error: 'Invalid import payload: expected notes array.' });
+    }
+
+    let importedCount = 0;
+    for (const item of rawNotes.slice(0, 200)) {
+      if (!item || typeof item.title !== 'string') continue;
+      const title = item.title.trim().slice(0, 150);
+      if (!title) continue;
+      const content =
+        typeof item.content === 'string' ? item.content.trim().slice(0, 20000) : '';
+      const tags = normalizeTags(item.tags);
+      const pinned = Boolean(item.pinned);
+      const color = normalizeColor(item.color);
+
+      await createNote({
+        user: req.user.id,
+        title,
+        content,
+        tags,
+        pinned,
+        color,
+      });
+      importedCount += 1;
+    }
+
+    return res.status(201).json({
+      importedCount,
+      message: `Imported ${importedCount} note(s).`,
+    });
+  } catch (err) {
+    console.error('Import notes error:', err);
+    return res.status(500).json({ error: 'Failed to import notes.' });
+  }
+});
+
 router.post('/', async (req, res) => {
   try {
     const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';

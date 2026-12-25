@@ -30,6 +30,8 @@
   const userNameEl = document.getElementById('user-name');
   const accountBtn = document.getElementById('account-btn');
   const exportBtn = document.getElementById('export-btn');
+  const importBtn = document.getElementById('import-btn');
+  const importFileInput = document.getElementById('import-file-input');
   const logoutBtn = document.getElementById('logout-btn');
   const searchInput = document.getElementById('search-input');
   const filterChips = document.getElementById('filter-chips');
@@ -328,6 +330,28 @@
     exportBtn.addEventListener('click', () => {
       window.location.href = '/api/notes/export';
       showToast('Downloading notes export...');
+    });
+  }
+
+  if (importBtn && importFileInput) {
+    importBtn.addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', async () => {
+      const file = importFileInput.files && importFileInput.files[0];
+      importFileInput.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const notes = Array.isArray(parsed) ? parsed : parsed.notes;
+        const res = await api('/api/notes/import', {
+          method: 'POST',
+          body: JSON.stringify({ notes }),
+        });
+        await loadNotes();
+        showToast(res.message || 'Notes imported.');
+      } catch (err) {
+        showToast(err.message || 'Failed to import JSON file.');
+      }
     });
   }
 
