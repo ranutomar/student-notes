@@ -470,6 +470,23 @@ body {
   flex: 1;
 }
 
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.stat-pill {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.22rem 0.7rem;
+  font-weight: 600;
+}
+
 .notes-section + .notes-section {
   margin-top: 1.75rem;
 }

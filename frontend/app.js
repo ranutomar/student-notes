@@ -33,6 +33,7 @@
   const filterChips = document.getElementById('filter-chips');
   const clearFiltersBtn = document.getElementById('clear-filters-btn');
   const sortSelect = document.getElementById('sort-select');
+  const statsBar = document.getElementById('stats-bar');
 
   const pinnedSection = document.getElementById('pinned-section');
   const pinnedGrid = document.getElementById('pinned-grid');
@@ -281,14 +282,40 @@
     }
 
     const query = params.toString();
-    const data = await api(`/api/notes${query ? `?${query}` : ''}`);
+    const [data, statsData] = await Promise.all([
+      api(`/api/notes${query ? `?${query}` : ''}`),
+      api('/api/notes/stats').catch(() => null),
+    ]);
     state.notes = data.notes || [];
     state.tags = data.tags || [];
+    renderStats(statsData && statsData.stats ? statsData.stats : null);
     renderFilterChips();
     renderNotes();
     if (clearFiltersBtn) {
       clearFiltersBtn.hidden = !state.search.trim() && state.activeFilter === 'all';
     }
+  }
+
+  function renderStats(stats) {
+    if (!statsBar) return;
+    if (!stats) {
+      statsBar.hidden = true;
+      return;
+    }
+    statsBar.innerHTML = '';
+    const items = [
+      `${stats.active} Active`,
+      `${stats.pinned} Pinned`,
+      `${stats.archived} Archived`,
+      `${stats.tagsCount} ${stats.tagsCount === 1 ? 'Tag' : 'Tags'}`,
+    ];
+    for (const label of items) {
+      const span = document.createElement('span');
+      span.className = 'stat-pill';
+      span.textContent = label;
+      statsBar.appendChild(span);
+    }
+    statsBar.hidden = false;
   }
 
   function renderFilterChips() {
