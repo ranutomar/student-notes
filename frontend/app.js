@@ -382,13 +382,20 @@
     editBtn.textContent = 'Edit';
     editBtn.addEventListener('click', () => openNoteDialog(note));
 
+    const dupBtn = document.createElement('button');
+    dupBtn.type = 'button';
+    dupBtn.className = 'btn btn-ghost btn-sm';
+    dupBtn.textContent = 'Copy';
+    dupBtn.title = 'Duplicate note';
+    dupBtn.addEventListener('click', () => duplicateNote(note));
+
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn btn-ghost btn-sm';
     delBtn.textContent = 'Delete';
     delBtn.addEventListener('click', () => openDeleteDialog(note));
 
-    actions.append(editBtn, delBtn);
+    actions.append(editBtn, dupBtn, delBtn);
     foot.append(date, actions);
     card.appendChild(foot);
 
@@ -420,6 +427,16 @@
       emptySubtitle.textContent = hasFilter
         ? 'Try clearing your search or switching tag filters.'
         : 'Create your first study note to get started.';
+    }
+  }
+
+  async function duplicateNote(note) {
+    try {
+      await api(`/api/notes/${note._id}/duplicate`, { method: 'POST' });
+      await loadNotes();
+      showToast('Note duplicated.');
+    } catch (err) {
+      showToast(err.message);
     }
   }
 
