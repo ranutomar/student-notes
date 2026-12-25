@@ -439,7 +439,16 @@
 
   function formatDate(iso) {
     try {
-      return new Date(iso).toLocaleDateString(undefined, {
+      const date = new Date(iso);
+      const diffMs = Date.now() - date.getTime();
+      const diffMin = Math.floor(diffMs / 60000);
+      if (diffMin < 1) return 'Just now';
+      if (diffMin < 60) return `${diffMin}m ago`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}h ago`;
+      const diffDays = Math.floor(diffHr / 24);
+      if (diffDays < 7) return `${diffDays}d ago`;
+      return date.toLocaleDateString(undefined, {
         month: 'short',
         day: 'numeric',
       });
@@ -505,6 +514,9 @@
     const date = document.createElement('span');
     date.className = 'note-date';
     date.textContent = formatDate(note.updatedAt);
+    if (note.updatedAt) {
+      date.title = `Updated ${new Date(note.updatedAt).toLocaleString()}`;
+    }
 
     const actions = document.createElement('div');
     actions.className = 'note-actions';
