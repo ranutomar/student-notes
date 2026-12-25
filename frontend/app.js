@@ -49,6 +49,7 @@
   const noteCancelBtn = document.getElementById('note-cancel-btn');
   const noteForm = document.getElementById('note-form');
   const noteTitleInput = document.getElementById('note-title');
+  const noteTitleCount = document.getElementById('note-title-count');
   const noteContentInput = document.getElementById('note-content');
   const noteTagsInput = document.getElementById('note-tags');
   const notePinnedInput = document.getElementById('note-pinned');
@@ -430,11 +431,20 @@
     }
   }
 
+  function updateTitleCounter() {
+    if (noteTitleCount) {
+      noteTitleCount.textContent = `${noteTitleInput.value.length} / 150`;
+    }
+  }
+
+  noteTitleInput.addEventListener('input', updateTitleCounter);
+
   // Note modal
   function openNoteDialog(note = null) {
     state.editingNoteId = note ? note._id : null;
     noteDialogTitle.textContent = note ? 'Edit Note' : 'New Note';
     noteTitleInput.value = note ? note.title : '';
+    updateTitleCounter();
     noteContentInput.value = note ? note.content || '' : '';
     noteTagsInput.value =
       note && Array.isArray(note.tags) ? note.tags.join(', ') : '';
