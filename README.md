@@ -4,12 +4,11 @@ A full-stack student notes application built with vanilla HTML, CSS, and JavaScr
 
 ## Features
 
-- **Authentication**: Sign up, log in, and log out using `bcryptjs`-hashed passwords and JWT sessions stored in `httpOnly` cookies.
-- **Notes Management**: Create, edit, and delete notes with instant confirmation dialogs.
-- **Search & Tags**: Search across titles, content, and tags, or filter by `#tag` chips.
-- **Pin Notes**: Pin important notes to keep them at the top.
-- **Dark Mode**: Respects system color scheme by default with a persistent light/dark override toggle.
-- **Mobile Layout**: Responsive single-column layout and floating action button on smaller screens.
+- **Authentication & Account**: Sign up, log in, log out, update display name, and change password using `bcryptjs`-hashed passwords and JWT sessions in `httpOnly` cookies.
+- **Notes Management**: Create, read, edit, duplicate, archive/restore, and delete notes with unsaved-changes and delete confirmations.
+- **Organization**: Search across titles/content/tags, filter by `#tag`, `Pinned`, `Untagged`, or `Archived`, sort by updated/created/title, and color-code cards.
+- **Study Tools**: Safe Markdown preview, interactive checklists in the Note Reader, live word/character counters, bulk multi-select actions, and JSON/Markdown export & JSON import.
+- **Theme & Layout**: System-aware dark mode with persistent toggle, compact/comfortable grid density, keyboard shortcuts (`n`, `/`, `Ctrl+Enter`, `?`), and a mobile-friendly layout.
 
 ## Project Structure
 

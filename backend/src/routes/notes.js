@@ -81,6 +81,21 @@ router.get('/stats', async (req, res) => {
 router.get('/export', async (req, res) => {
   try {
     const notes = await exportUserNotes(req.user.id);
+    if (req.query.format === 'markdown') {
+      const md = notes
+        .map((n) => {
+          const tagsLine = n.tags.length ? `\nTags: ${n.tags.map((t) => `#${t}`).join(' ')}` : '';
+          return `# ${n.title}${tagsLine}\n\n${n.content || ''}\n\n---`;
+        })
+        .join('\n\n');
+      res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="student-notes-export.md"'
+      );
+      return res.send(md);
+    }
+
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
