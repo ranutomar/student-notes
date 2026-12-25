@@ -28,6 +28,7 @@
   const authSubmit = document.getElementById('auth-submit');
 
   const userNameEl = document.getElementById('user-name');
+  const exportBtn = document.getElementById('export-btn');
   const logoutBtn = document.getElementById('logout-btn');
   const searchInput = document.getElementById('search-input');
   const filterChips = document.getElementById('filter-chips');
@@ -239,6 +240,13 @@
       authSubmit.disabled = false;
     }
   });
+
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => {
+      window.location.href = '/api/notes/export';
+      showToast('Downloading notes export...');
+    });
+  }
 
   logoutBtn.addEventListener('click', async () => {
     try {
