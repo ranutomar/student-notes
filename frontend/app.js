@@ -791,6 +791,30 @@
   noteContentInput.addEventListener('input', updateContentStats);
 
   let selectedNoteColor = 'default';
+  let initialNoteSnapshot = '';
+
+  function getNoteSnapshot() {
+    return JSON.stringify({
+      title: noteTitleInput.value,
+      content: noteContentInput.value,
+      tags: noteTagsInput.value,
+      pinned: notePinnedInput.checked,
+      color: selectedNoteColor,
+    });
+  }
+
+  function isNoteDirty() {
+    return getNoteSnapshot() !== initialNoteSnapshot;
+  }
+
+  function tryCloseNoteDialog() {
+    if (isNoteDirty()) {
+      const ok = window.confirm('Discard unsaved changes to this note?');
+      if (!ok) return false;
+    }
+    noteDialog.close();
+    return true;
+  }
 
   function setSelectedColor(color) {
     selectedNoteColor = color || 'default';
@@ -925,14 +949,21 @@
     setSelectedColor(note && note.color ? note.color : 'default');
     notePinnedInput.checked = Boolean(note && note.pinned);
     noteError.hidden = true;
+    initialNoteSnapshot = getNoteSnapshot();
     noteDialog.showModal();
   }
 
   newNoteBtn.addEventListener('click', () => openNoteDialog());
   emptyNewBtn.addEventListener('click', () => openNoteDialog());
   mobileFab.addEventListener('click', () => openNoteDialog());
-  noteDialogClose.addEventListener('click', () => noteDialog.close());
-  noteCancelBtn.addEventListener('click', () => noteDialog.close());
+  noteDialogClose.addEventListener('click', tryCloseNoteDialog);
+  noteCancelBtn.addEventListener('click', tryCloseNoteDialog);
+
+  noteDialog.addEventListener('cancel', (e) => {
+    if (isNoteDirty() && !window.confirm('Discard unsaved changes to this note?')) {
+      e.preventDefault();
+    }
+  });
 
   noteForm.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
