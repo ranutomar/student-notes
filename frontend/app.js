@@ -31,6 +31,7 @@
   const logoutBtn = document.getElementById('logout-btn');
   const searchInput = document.getElementById('search-input');
   const filterChips = document.getElementById('filter-chips');
+  const clearFiltersBtn = document.getElementById('clear-filters-btn');
   const sortSelect = document.getElementById('sort-select');
 
   const pinnedSection = document.getElementById('pinned-section');
@@ -285,6 +286,9 @@
     state.tags = data.tags || [];
     renderFilterChips();
     renderNotes();
+    if (clearFiltersBtn) {
+      clearFiltersBtn.hidden = !state.search.trim() && state.activeFilter === 'all';
+    }
   }
 
   function renderFilterChips() {
@@ -624,6 +628,15 @@
       loadNotes().catch((err) => showToast(err.message));
     }, 220);
   });
+
+  if (clearFiltersBtn) {
+    clearFiltersBtn.addEventListener('click', () => {
+      state.search = '';
+      state.activeFilter = 'all';
+      searchInput.value = '';
+      loadNotes().catch((err) => showToast(err.message));
+    });
+  }
 
   if (sortSelect) {
     sortSelect.addEventListener('change', () => {
