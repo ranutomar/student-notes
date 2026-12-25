@@ -32,6 +32,7 @@
   const logoutBtn = document.getElementById('logout-btn');
   const searchInput = document.getElementById('search-input');
   const filterChips = document.getElementById('filter-chips');
+  const clearArchivedBtn = document.getElementById('clear-archived-btn');
   const clearFiltersBtn = document.getElementById('clear-filters-btn');
   const sortSelect = document.getElementById('sort-select');
   const statsBar = document.getElementById('stats-bar');
@@ -64,6 +65,7 @@
 
   const deleteDialog = document.getElementById('delete-dialog');
   const deleteNoteName = document.getElementById('delete-note-name');
+  const clearArchivedDialog = document.getElementById('clear-archived-dialog');
 
   let toastTimer = null;
   let searchTimer = null;
@@ -301,6 +303,10 @@
     renderNotes();
     if (clearFiltersBtn) {
       clearFiltersBtn.hidden = !state.search.trim() && state.activeFilter === 'all';
+    }
+    if (clearArchivedBtn) {
+      clearArchivedBtn.hidden =
+        state.activeFilter !== 'archived' || state.notes.length === 0;
     }
   }
 
@@ -687,6 +693,26 @@
       loadNotes().catch((err) => showToast(err.message));
     }, 220);
   });
+
+  if (clearArchivedBtn && clearArchivedDialog) {
+    clearArchivedBtn.addEventListener('click', () => {
+      clearArchivedDialog.showModal();
+    });
+
+    clearArchivedDialog.addEventListener('close', async () => {
+      const action = clearArchivedDialog.returnValue;
+      clearArchivedDialog.returnValue = '';
+      if (action === 'clear') {
+        try {
+          const res = await api('/api/notes/archived', { method: 'DELETE' });
+          await loadNotes();
+          showToast(res.message || 'Archived notes cleared.');
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+    });
+  }
 
   if (clearFiltersBtn) {
     clearFiltersBtn.addEventListener('click', () => {

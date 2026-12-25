@@ -116,6 +116,9 @@
       <nav class="filter-bar" aria-label="Filter notes by tag">
         <div id="filter-chips" class="filter-chips"></div>
         <div class="filter-controls">
+          <button type="button" id="clear-archived-btn" class="btn btn-danger btn-sm" hidden>
+            Clear archived
+          </button>
           <button type="button" id="clear-filters-btn" class="btn btn-ghost btn-sm" hidden>
             Clear filters
           </button>
@@ -218,6 +221,18 @@
     <form method="dialog" class="modal-actions">
       <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
       <button value="delete" class="btn btn-danger">Delete</button>
+    </form>
+  </dialog>
+
+  <!-- Clear Archived Confirmation Dialog -->
+  <dialog id="clear-archived-dialog" class="modal modal-sm" aria-labelledby="clear-archived-title" closedby="any">
+    <h1 id="clear-archived-title" class="modal-title">Clear all archived notes?</h1>
+    <p class="modal-body-text">
+      This will permanently delete all archived notes. Active notes will not be affected.
+    </p>
+    <form method="dialog" class="modal-actions">
+      <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
+      <button value="clear" class="btn btn-danger">Clear All</button>
     </form>
   </dialog>
 
