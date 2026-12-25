@@ -689,6 +689,20 @@
     });
   }
 
+  // Global keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (!state.user) return;
+    if (document.querySelector('dialog[open]')) return;
+    const tag = (e.target && e.target.tagName) || '';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.key === 'n' || e.key === 'N') {
+      e.preventDefault();
+      openNoteDialog();
+    }
+  });
+
   // Bootstrap session
   async function init() {
     try {
