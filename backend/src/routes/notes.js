@@ -2,6 +2,7 @@ const express = require('express');
 const {
   findNotesByUser,
   findNoteById,
+  getNoteStats,
   createNote,
   updateNoteById,
   toggleNotePin,
@@ -60,6 +61,16 @@ router.get('/', async (req, res) => {
   } catch (err) {
     console.error('Get notes error:', err);
     return res.status(500).json({ error: 'Failed to load notes.' });
+  }
+});
+
+router.get('/stats', async (req, res) => {
+  try {
+    const stats = await getNoteStats(req.user.id);
+    return res.json({ stats });
+  } catch (err) {
+    console.error('Get stats error:', err);
+    return res.status(500).json({ error: 'Failed to load note stats.' });
   }
 });
 

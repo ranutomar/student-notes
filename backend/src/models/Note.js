@@ -132,9 +132,39 @@ async function deleteNoteById(id, userId) {
   });
 }
 
+async function getNoteStats(userId) {
+  const db = await readDb();
+  const userNotes = db.notes.filter((n) => n.user === userId);
+  const tagSet = new Set();
+  let pinned = 0;
+  let archived = 0;
+
+  for (const n of userNotes) {
+    if (n.archived) {
+      archived += 1;
+    } else if (n.pinned) {
+      pinned += 1;
+    }
+    if (Array.isArray(n.tags)) {
+      for (const t of n.tags) {
+        if (t) tagSet.add(t);
+      }
+    }
+  }
+
+  return {
+    total: userNotes.length,
+    active: userNotes.length - archived,
+    pinned,
+    archived,
+    tagsCount: tagSet.size,
+  };
+}
+
 module.exports = {
   findNotesByUser,
   findNoteById,
+  getNoteStats,
   createNote,
   updateNoteById,
   toggleNotePin,
