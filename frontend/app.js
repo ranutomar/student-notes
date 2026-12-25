@@ -700,6 +700,10 @@
     if (e.key === 'n' || e.key === 'N') {
       e.preventDefault();
       openNoteDialog();
+    } else if (e.key === '/') {
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
     }
   });
 
