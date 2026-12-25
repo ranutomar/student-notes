@@ -161,10 +161,27 @@ async function getNoteStats(userId) {
   };
 }
 
+async function exportUserNotes(userId) {
+  const db = await readDb();
+  return db.notes
+    .filter((n) => n.user === userId)
+    .map(({ title, content, tags, pinned, archived, color, createdAt, updatedAt }) => ({
+      title,
+      content: content || '',
+      tags: Array.isArray(tags) ? tags : [],
+      pinned: Boolean(pinned),
+      archived: Boolean(archived),
+      color: color || 'default',
+      createdAt,
+      updatedAt,
+    }));
+}
+
 module.exports = {
   findNotesByUser,
   findNoteById,
   getNoteStats,
+  exportUserNotes,
   createNote,
   updateNoteById,
   toggleNotePin,

@@ -3,6 +3,7 @@ const {
   findNotesByUser,
   findNoteById,
   getNoteStats,
+  exportUserNotes,
   createNote,
   updateNoteById,
   toggleNotePin,
@@ -71,6 +72,21 @@ router.get('/stats', async (req, res) => {
   } catch (err) {
     console.error('Get stats error:', err);
     return res.status(500).json({ error: 'Failed to load note stats.' });
+  }
+});
+
+router.get('/export', async (req, res) => {
+  try {
+    const notes = await exportUserNotes(req.user.id);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="student-notes-export.json"'
+    );
+    return res.send(JSON.stringify({ exportedAt: new Date().toISOString(), notes }, null, 2));
+  } catch (err) {
+    console.error('Export notes error:', err);
+    return res.status(500).json({ error: 'Failed to export notes.' });
   }
 });
 
