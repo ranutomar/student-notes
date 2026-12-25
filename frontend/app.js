@@ -1,0 +1,530 @@
+(() => {
+  const state = {
+    user: null,
+    authMode: 'login',
+    notes: [],
+    tags: [],
+    activeFilter: 'all', // 'all' | 'pinned' | 'tag:<name>'
+    search: '',
+    editingNoteId: null,
+    deletingNoteId: null,
+  };
+
+  // DOM elements
+  const authView = document.getElementById('auth-view');
+  const appView = document.getElementById('app-view');
+  const toastEl = document.getElementById('toast');
+
+  const tabLogin = document.getElementById('tab-login');
+  const tabSignup = document.getElementById('tab-signup');
+  const authForm = document.getElementById('auth-form');
+  const nameField = document.getElementById('name-field');
+  const authName = document.getElementById('auth-name');
+  const authEmail = document.getElementById('auth-email');
+  const authPassword = document.getElementById('auth-password');
+  const authError = document.getElementById('auth-error');
+  const authSubmit = document.getElementById('auth-submit');
+
+  const userNameEl = document.getElementById('user-name');
+  const logoutBtn = document.getElementById('logout-btn');
+  const searchInput = document.getElementById('search-input');
+  const filterChips = document.getElementById('filter-chips');
+
+  const pinnedSection = document.getElementById('pinned-section');
+  const pinnedGrid = document.getElementById('pinned-grid');
+  const otherSection = document.getElementById('other-section');
+  const notesGrid = document.getElementById('notes-grid');
+  const emptyState = document.getElementById('empty-state');
+  const emptyTitle = document.getElementById('empty-title');
+  const emptySubtitle = document.getElementById('empty-subtitle');
+
+  const newNoteBtn = document.getElementById('new-note-btn');
+  const emptyNewBtn = document.getElementById('empty-new-btn');
+  const mobileFab = document.getElementById('mobile-fab');
+
+  const noteDialog = document.getElementById('note-dialog');
+  const noteDialogTitle = document.getElementById('note-dialog-title');
+  const noteDialogClose = document.getElementById('note-dialog-close');
+  const noteCancelBtn = document.getElementById('note-cancel-btn');
+  const noteForm = document.getElementById('note-form');
+  const noteTitleInput = document.getElementById('note-title');
+  const noteContentInput = document.getElementById('note-content');
+  const noteTagsInput = document.getElementById('note-tags');
+  const notePinnedInput = document.getElementById('note-pinned');
+  const noteError = document.getElementById('note-error');
+
+  const deleteDialog = document.getElementById('delete-dialog');
+  const deleteNoteName = document.getElementById('delete-note-name');
+
+  let toastTimer = null;
+  let searchTimer = null;
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2600);
+  }
+
+  async function api(url, options = {}) {
+    const res = await fetch(url, {
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Request failed.');
+    }
+    return data;
+  }
+
+  // Theme management following two-state color-scheme meta override
+  const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function getRenderedTheme() {
+    let stored = null;
+    try {
+      stored = localStorage.getItem('color-scheme');
+    } catch {
+      stored = null;
+    }
+    if (stored === 'light' || stored === 'dark') {
+      return stored;
+    }
+    return darkMedia.matches ? 'dark' : 'light';
+  }
+
+  function applyTheme(value) {
+    colorSchemeMeta.content = value || 'light dark';
+  }
+
+  function toggleTheme() {
+    const current = getRenderedTheme();
+    const target = current === 'dark' ? 'light' : 'dark';
+    const system = darkMedia.matches ? 'dark' : 'light';
+
+    try {
+      if (target === system) {
+        localStorage.removeItem('color-scheme');
+        applyTheme('light dark');
+      } else {
+        localStorage.setItem('color-scheme', target);
+        applyTheme(target);
+      }
+    } catch {
+      applyTheme(target);
+    }
+  }
+
+  document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+    btn.addEventListener('click', toggleTheme);
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme') {
+      applyTheme(e.newValue || 'light dark');
+    }
+  });
+
+  // Fallback light-dismiss for browsers without <dialog closedby>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      );
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutside(e, dialog);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutside(e, dialog)) {
+          dialog.close();
+        }
+      });
+    }
+  }
+
+  // Auth UI
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    const isSignup = mode === 'signup';
+    tabLogin.classList.toggle('is-active', !isSignup);
+    tabLogin.setAttribute('aria-selected', String(!isSignup));
+    tabSignup.classList.toggle('is-active', isSignup);
+    tabSignup.setAttribute('aria-selected', String(isSignup));
+    nameField.hidden = !isSignup;
+    authName.required = isSignup;
+    authPassword.autocomplete = isSignup ? 'new-password' : 'current-password';
+    authSubmit.textContent = isSignup ? 'Create Account' : 'Log In';
+    authError.hidden = true;
+  }
+
+  tabLogin.addEventListener('click', () => setAuthMode('login'));
+  tabSignup.addEventListener('click', () => setAuthMode('signup'));
+
+  authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authError.hidden = true;
+
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+    const name = authName.value.trim();
+
+    if (state.authMode === 'signup' && name.length < 2) {
+      authError.textContent = 'Please enter your name (at least 2 characters).';
+      authError.hidden = false;
+      return;
+    }
+    if (!email || !email.includes('@')) {
+      authError.textContent = 'Please enter a valid email address.';
+      authError.hidden = false;
+      return;
+    }
+    if (password.length < 6) {
+      authError.textContent = 'Password must be at least 6 characters.';
+      authError.hidden = false;
+      return;
+    }
+
+    authSubmit.disabled = true;
+    try {
+      const endpoint =
+        state.authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+      const payload =
+        state.authMode === 'signup' ? { name, email, password } : { email, password };
+      const data = await api(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      state.user = data.user;
+      authForm.reset();
+      showAppView();
+      await loadNotes();
+      showToast(`Welcome, ${state.user.name}!`);
+    } catch (err) {
+      authError.textContent = err.message;
+      authError.hidden = false;
+    } finally {
+      authSubmit.disabled = false;
+    }
+  });
+
+  logoutBtn.addEventListener('click', async () => {
+    try {
+      await api('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Clear client state regardless
+    }
+    state.user = null;
+    state.notes = [];
+    state.tags = [];
+    state.activeFilter = 'all';
+    state.search = '';
+    searchInput.value = '';
+    showAuthView();
+    showToast('Logged out.');
+  });
+
+  function showAuthView() {
+    appView.hidden = true;
+    authView.hidden = false;
+  }
+
+  function showAppView() {
+    authView.hidden = true;
+    appView.hidden = false;
+    userNameEl.textContent = state.user ? state.user.name : '';
+  }
+
+  // Notes fetching & rendering
+  async function loadNotes() {
+    const params = new URLSearchParams();
+    if (state.search.trim()) {
+      params.set('search', state.search.trim());
+    }
+    if (state.activeFilter === 'pinned') {
+      params.set('pinned', 'true');
+    } else if (state.activeFilter.startsWith('tag:')) {
+      params.set('tag', state.activeFilter.slice(4));
+    }
+
+    const query = params.toString();
+    const data = await api(`/api/notes${query ? `?${query}` : ''}`);
+    state.notes = data.notes || [];
+    state.tags = data.tags || [];
+    renderFilterChips();
+    renderNotes();
+  }
+
+  function renderFilterChips() {
+    filterChips.innerHTML = '';
+
+    const createChip = (label, filterKey) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `chip${state.activeFilter === filterKey ? ' is-active' : ''}`;
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        state.activeFilter = filterKey;
+        loadNotes().catch((err) => showToast(err.message));
+      });
+      return btn;
+    };
+
+    filterChips.appendChild(createChip('All Notes', 'all'));
+    filterChips.appendChild(createChip('Pinned', 'pinned'));
+
+    for (const tag of state.tags) {
+      filterChips.appendChild(createChip(`#${tag}`, `tag:${tag}`));
+    }
+  }
+
+  function formatDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  }
+
+  function createNoteCard(note) {
+    const card = document.createElement('article');
+    card.className = `note-card${note.pinned ? ' is-pinned' : ''}`;
+
+    const head = document.createElement('div');
+    head.className = 'note-card-head';
+
+    const title = document.createElement('h3');
+    title.className = 'note-title';
+    title.textContent = note.title;
+
+    const pinBtn = document.createElement('button');
+    pinBtn.type = 'button';
+    pinBtn.className = `pin-btn${note.pinned ? ' is-pinned' : ''}`;
+    pinBtn.setAttribute('aria-label', note.pinned ? 'Unpin note' : 'Pin note');
+    pinBtn.title = note.pinned ? 'Unpin note' : 'Pin note';
+    pinBtn.textContent = note.pinned ? '★' : '☆';
+    pinBtn.addEventListener('click', () => togglePin(note));
+
+    head.append(title, pinBtn);
+    card.appendChild(head);
+
+    if (note.content) {
+      const content = document.createElement('p');
+      content.className = 'note-content';
+      content.textContent = note.content;
+      card.appendChild(content);
+    }
+
+    if (Array.isArray(note.tags) && note.tags.length > 0) {
+      const tagsWrap = document.createElement('div');
+      tagsWrap.className = 'note-tags';
+      for (const tag of note.tags) {
+        const tagBtn = document.createElement('button');
+        tagBtn.type = 'button';
+        tagBtn.className = 'tag-pill';
+        tagBtn.textContent = `#${tag}`;
+        tagBtn.addEventListener('click', () => {
+          state.activeFilter = `tag:${tag}`;
+          loadNotes().catch((err) => showToast(err.message));
+        });
+        tagsWrap.appendChild(tagBtn);
+      }
+      card.appendChild(tagsWrap);
+    }
+
+    const foot = document.createElement('div');
+    foot.className = 'note-card-foot';
+
+    const date = document.createElement('span');
+    date.className = 'note-date';
+    date.textContent = formatDate(note.updatedAt);
+
+    const actions = document.createElement('div');
+    actions.className = 'note-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn btn-ghost btn-sm';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => openNoteDialog(note));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-ghost btn-sm';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', () => openDeleteDialog(note));
+
+    actions.append(editBtn, delBtn);
+    foot.append(date, actions);
+    card.appendChild(foot);
+
+    return card;
+  }
+
+  function renderNotes() {
+    pinnedGrid.innerHTML = '';
+    notesGrid.innerHTML = '';
+
+    const pinned = state.notes.filter((n) => n.pinned);
+    const regular = state.notes.filter((n) => !n.pinned);
+
+    for (const note of pinned) {
+      pinnedGrid.appendChild(createNoteCard(note));
+    }
+    for (const note of regular) {
+      notesGrid.appendChild(createNoteCard(note));
+    }
+
+    pinnedSection.hidden = pinned.length === 0;
+    otherSection.hidden = regular.length === 0;
+
+    const isEmpty = state.notes.length === 0;
+    emptyState.hidden = !isEmpty;
+    if (isEmpty) {
+      const hasFilter = state.search.trim() || state.activeFilter !== 'all';
+      emptyTitle.textContent = hasFilter ? 'No matching notes' : 'No notes yet';
+      emptySubtitle.textContent = hasFilter
+        ? 'Try clearing your search or switching tag filters.'
+        : 'Create your first study note to get started.';
+    }
+  }
+
+  async function togglePin(note) {
+    try {
+      await api(`/api/notes/${note._id}/pin`, {
+        method: 'PATCH',
+        body: JSON.stringify({ pinned: !note.pinned }),
+      });
+      await loadNotes();
+      showToast(note.pinned ? 'Note unpinned.' : 'Note pinned.');
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  // Note modal
+  function openNoteDialog(note = null) {
+    state.editingNoteId = note ? note._id : null;
+    noteDialogTitle.textContent = note ? 'Edit Note' : 'New Note';
+    noteTitleInput.value = note ? note.title : '';
+    noteContentInput.value = note ? note.content || '' : '';
+    noteTagsInput.value =
+      note && Array.isArray(note.tags) ? note.tags.join(', ') : '';
+    notePinnedInput.checked = Boolean(note && note.pinned);
+    noteError.hidden = true;
+    noteDialog.showModal();
+  }
+
+  newNoteBtn.addEventListener('click', () => openNoteDialog());
+  emptyNewBtn.addEventListener('click', () => openNoteDialog());
+  mobileFab.addEventListener('click', () => openNoteDialog());
+  noteDialogClose.addEventListener('click', () => noteDialog.close());
+  noteCancelBtn.addEventListener('click', () => noteDialog.close());
+
+  noteForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    noteError.hidden = true;
+
+    const title = noteTitleInput.value.trim();
+    const content = noteContentInput.value.trim();
+    const tags = noteTagsInput.value
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const pinned = notePinnedInput.checked;
+
+    if (!title) {
+      noteError.textContent = 'Please enter a note title.';
+      noteError.hidden = false;
+      noteTitleInput.focus();
+      return;
+    }
+
+    try {
+      if (state.editingNoteId) {
+        await api(`/api/notes/${state.editingNoteId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ title, content, tags, pinned }),
+        });
+        showToast('Note updated.');
+      } else {
+        await api('/api/notes', {
+          method: 'POST',
+          body: JSON.stringify({ title, content, tags, pinned }),
+        });
+        showToast('Note created.');
+      }
+      noteDialog.close();
+      await loadNotes();
+    } catch (err) {
+      noteError.textContent = err.message;
+      noteError.hidden = false;
+    }
+  });
+
+  // Delete modal
+  function openDeleteDialog(note) {
+    state.deletingNoteId = note._id;
+    deleteNoteName.textContent = note.title;
+    deleteDialog.showModal();
+  }
+
+  deleteDialog.addEventListener('close', async () => {
+    const action = deleteDialog.returnValue;
+    deleteDialog.returnValue = '';
+
+    if (action === 'delete' && state.deletingNoteId) {
+      const id = state.deletingNoteId;
+      state.deletingNoteId = null;
+      try {
+        await api(`/api/notes/${id}`, { method: 'DELETE' });
+        await loadNotes();
+        showToast('Note deleted.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    } else {
+      state.deletingNoteId = null;
+    }
+  });
+
+  // Search debounce
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.search = searchInput.value;
+      loadNotes().catch((err) => showToast(err.message));
+    }, 220);
+  });
+
+  // Bootstrap session
+  async function init() {
+    try {
+      const data = await api('/api/auth/me');
+      state.user = data.user;
+      showAppView();
+      await loadNotes();
+    } catch {
+      showAuthView();
+    }
+  }
+
+  init();
+})();

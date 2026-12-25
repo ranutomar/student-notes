@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem('color-scheme') || 'light dark';
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
+  </script>
+  <title>Student Notes</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Auth View -->
+  <main id="auth-view" class="auth-shell" hidden>
+    <section class="auth-card" aria-labelledby="auth-heading">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">SN</div>
+        <div>
+          <h1 id="auth-heading">Student Notes</h1>
+          <p class="auth-subtitle">Organize lectures, flashcards, and exam prep.</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" role="tab" id="tab-login" class="auth-tab is-active" aria-selected="true">
+          Log In
+        </button>
+        <button type="button" role="tab" id="tab-signup" class="auth-tab" aria-selected="false">
+          Sign Up
+        </button>
+      </div>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <div id="name-field" class="field" hidden>
+          <label for="auth-name">Full Name</label>
+          <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="e.g. Ranu Tomar" minlength="2" maxlength="80">
+        </div>
+
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@university.edu" required>
+        </div>
+
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required>
+        </div>
+
+        <p id="auth-error" class="form-error" role="alert" hidden></p>
+
+        <button type="submit" id="auth-submit" class="btn btn-primary btn-full">
+          Log In
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <button type="button" class="btn btn-ghost btn-sm theme-toggle-btn" aria-label="Toggle color theme">
+          <span class="theme-icon-dark" aria-hidden="true">☾ Dark</span>
+          <span class="theme-icon-light" aria-hidden="true">☀ Light</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- App View -->
+  <div id="app-view" class="app-shell" hidden>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-left">
+          <div class="brand-mark brand-mark-sm" aria-hidden="true">SN</div>
+          <span class="brand-title">Student Notes</span>
+        </div>
+
+        <div class="search-wrap">
+          <label for="search-input" class="sr-only">Search notes</label>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search notes, content, or #tags..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="new-note-btn" class="btn btn-primary desktop-only">
+            + New Note
+          </button>
+
+          <button type="button" class="btn btn-ghost btn-icon theme-toggle-btn" aria-label="Toggle color theme" title="Toggle theme">
+            <span class="theme-icon-dark" aria-hidden="true">☾</span>
+            <span class="theme-icon-light" aria-hidden="true">☀</span>
+          </button>
+
+          <div class="user-menu">
+            <span id="user-name" class="user-name"></span>
+            <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Log Out</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="filter-bar" aria-label="Filter notes by tag">
+        <div id="filter-chips" class="filter-chips"></div>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <section id="pinned-section" class="notes-section" hidden aria-labelledby="pinned-heading">
+        <h2 id="pinned-heading" class="section-heading">Pinned</h2>
+        <div id="pinned-grid" class="notes-grid"></div>
+      </section>
+
+      <section id="other-section" class="notes-section" hidden aria-labelledby="other-heading">
+        <h2 id="other-heading" class="section-heading">Notes</h2>
+        <div id="notes-grid" class="notes-grid"></div>
+      </section>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-title" id="empty-title">No notes yet</p>
+        <p class="empty-subtitle" id="empty-subtitle">Create your first study note to get started.</p>
+        <button type="button" id="empty-new-btn" class="btn btn-primary">+ Create Note</button>
+      </div>
+    </main>
+
+    <button type="button" id="mobile-fab" class="fab mobile-only" aria-label="Create new note">
+      +
+    </button>
+  </div>
+
+  <!-- Add / Edit Note Dialog -->
+  <dialog id="note-dialog" class="modal" aria-labelledby="note-dialog-title" closedby="any">
+    <form id="note-form" class="modal-form" novalidate>
+      <div class="modal-header">
+        <h1 id="note-dialog-title" class="modal-title">New Note</h1>
+        <button type="button" id="note-dialog-close" class="btn btn-ghost btn-icon" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="note-title">Title</label>
+        <input id="note-title" name="title" type="text" maxlength="150" placeholder="e.g. Data Structures — Trees" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="note-content">Content</label>
+        <textarea id="note-content" name="content" rows="7" maxlength="20000" placeholder="Write lecture notes, key formulas, or reminders..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="note-tags">Tags <span class="field-hint">(comma separated)</span></label>
+        <input id="note-tags" name="tags" type="text" placeholder="e.g. cs201, midterm, trees">
+      </div>
+
+      <label class="checkbox-row">
+        <input id="note-pinned" name="pinned" type="checkbox">
+        <span>Pin note to top</span>
+      </label>
+
+      <p id="note-error" class="form-error" role="alert" hidden></p>
+
+      <div class="modal-actions">
+        <button type="button" id="note-cancel-btn" class="btn btn-ghost">Cancel</button>
+        <button type="submit" id="note-save-btn" class="btn btn-primary">Save Note</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete Confirmation Dialog -->
+  <dialog id="delete-dialog" class="modal modal-sm" aria-labelledby="delete-dialog-title" closedby="any">
+    <h1 id="delete-dialog-title" class="modal-title">Delete this note?</h1>
+    <p class="modal-body-text">
+      Are you sure you want to delete <strong id="delete-note-name"></strong>? This action cannot be undone.
+    </p>
+    <form method="dialog" class="modal-actions">
+      <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
+      <button value="delete" class="btn btn-danger">Delete</button>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>
