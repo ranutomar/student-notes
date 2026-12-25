@@ -141,6 +141,29 @@ router.patch('/:id/pin', async (req, res) => {
   }
 });
 
+router.post('/:id/duplicate', async (req, res) => {
+  try {
+    const existing = await findNoteById(req.params.id, req.user.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Note not found.' });
+    }
+
+    const baseTitle = `${existing.title} (Copy)`.slice(0, 150);
+    const note = await createNote({
+      user: req.user.id,
+      title: baseTitle,
+      content: existing.content || '',
+      tags: Array.isArray(existing.tags) ? [...existing.tags] : [],
+      pinned: false,
+    });
+
+    return res.status(201).json({ note });
+  } catch (err) {
+    console.error('Duplicate note error:', err);
+    return res.status(500).json({ error: 'Failed to duplicate note.' });
+  }
+});
+
 router.delete('/:id', async (req, res) => {
   try {
     const deleted = await deleteNoteById(req.params.id, req.user.id);
