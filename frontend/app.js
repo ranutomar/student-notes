@@ -58,6 +58,7 @@
   const noteTitleCount = document.getElementById('note-title-count');
   const noteContentInput = document.getElementById('note-content');
   const noteContentStats = document.getElementById('note-content-stats');
+  const insertChecklistBtn = document.getElementById('insert-checklist-btn');
   const notePreviewToggle = document.getElementById('note-preview-toggle');
   const notePreviewBox = document.getElementById('note-preview-box');
   const noteTagsInput = document.getElementById('note-tags');
@@ -636,6 +637,17 @@
   if (notePreviewToggle) {
     notePreviewToggle.addEventListener('click', () => {
       setPreviewMode(!isPreviewMode);
+    });
+  }
+
+  if (insertChecklistBtn) {
+    insertChecklistBtn.addEventListener('click', () => {
+      if (isPreviewMode) setPreviewMode(false);
+      const val = noteContentInput.value;
+      const prefix = val && !val.endsWith('\n') ? '\n' : '';
+      noteContentInput.value = `${val}${prefix}- [ ] `;
+      noteContentInput.focus();
+      updateContentStats();
     });
   }
 
