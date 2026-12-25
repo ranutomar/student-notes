@@ -216,6 +216,21 @@
     </form>
   </dialog>
 
+  <!-- Read Note Dialog -->
+  <dialog id="reader-dialog" class="modal" aria-labelledby="reader-title" closedby="any">
+    <div class="modal-header">
+      <h1 id="reader-title" class="modal-title"></h1>
+      <button type="button" id="reader-close" class="btn btn-ghost btn-icon" aria-label="Close reader">✕</button>
+    </div>
+    <div id="reader-tags" class="note-tags reader-tags"></div>
+    <div id="reader-body" class="markdown-preview reader-body"></div>
+    <div class="modal-actions">
+      <button type="button" id="reader-copy-btn" class="btn btn-ghost">Copy Text</button>
+      <button type="button" id="reader-pin-btn" class="btn btn-ghost">Pin</button>
+      <button type="button" id="reader-edit-btn" class="btn btn-primary" autofocus>Edit</button>
+    </div>
+  </dialog>
+
   <!-- Delete Confirmation Dialog -->
   <dialog id="delete-dialog" class="modal modal-sm" aria-labelledby="delete-dialog-title" closedby="any">
     <h1 id="delete-dialog-title" class="modal-title">Delete this note?</h1>

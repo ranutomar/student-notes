@@ -640,6 +640,7 @@ body {
   font-size: 1.03rem;
   font-weight: 700;
   word-break: break-word;
+  cursor: pointer;
 }
 
 .pin-btn {
@@ -671,6 +672,16 @@ body {
   -webkit-line-clamp: 6;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  cursor: pointer;
+}
+
+.reader-tags {
+  margin: 0.65rem 0;
+}
+
+.reader-body {
+  max-height: 55vh;
+  margin-bottom: 0.85rem;
 }
 
 .note-tags {

@@ -65,6 +65,15 @@
   const notePinnedInput = document.getElementById('note-pinned');
   const noteError = document.getElementById('note-error');
 
+  const readerDialog = document.getElementById('reader-dialog');
+  const readerTitle = document.getElementById('reader-title');
+  const readerClose = document.getElementById('reader-close');
+  const readerTags = document.getElementById('reader-tags');
+  const readerBody = document.getElementById('reader-body');
+  const readerCopyBtn = document.getElementById('reader-copy-btn');
+  const readerPinBtn = document.getElementById('reader-pin-btn');
+  const readerEditBtn = document.getElementById('reader-edit-btn');
+
   const deleteDialog = document.getElementById('delete-dialog');
   const deleteNoteName = document.getElementById('delete-note-name');
   const clearArchivedDialog = document.getElementById('clear-archived-dialog');
@@ -382,6 +391,7 @@
     const title = document.createElement('h3');
     title.className = 'note-title';
     title.textContent = note.title;
+    title.addEventListener('click', () => openReaderDialog(note));
 
     const pinBtn = document.createElement('button');
     pinBtn.type = 'button';
@@ -398,6 +408,7 @@
       const content = document.createElement('p');
       content.className = 'note-content';
       content.textContent = note.content;
+      content.addEventListener('click', () => openReaderDialog(note));
       card.appendChild(content);
     }
 
@@ -657,6 +668,49 @@
       if (btn) {
         setSelectedColor(btn.dataset.color);
       }
+    });
+  }
+
+  let activeReaderNote = null;
+
+  function openReaderDialog(note) {
+    if (!readerDialog) return;
+    activeReaderNote = note;
+    readerTitle.textContent = note.title;
+    readerTags.innerHTML = '';
+    if (Array.isArray(note.tags)) {
+      for (const tag of note.tags) {
+        const span = document.createElement('span');
+        span.className = 'tag-pill';
+        span.textContent = `#${tag}`;
+        readerTags.appendChild(span);
+      }
+    }
+    readerBody.innerHTML = renderMarkdownHtml(note.content || '');
+    readerPinBtn.textContent = note.pinned ? 'Unpin' : 'Pin';
+    readerDialog.showModal();
+  }
+
+  if (readerClose) {
+    readerClose.addEventListener('click', () => readerDialog.close());
+  }
+  if (readerCopyBtn) {
+    readerCopyBtn.addEventListener('click', () => {
+      if (activeReaderNote) copyNoteToClipboard(activeReaderNote);
+    });
+  }
+  if (readerPinBtn) {
+    readerPinBtn.addEventListener('click', async () => {
+      if (!activeReaderNote) return;
+      await togglePin(activeReaderNote);
+      readerDialog.close();
+    });
+  }
+  if (readerEditBtn) {
+    readerEditBtn.addEventListener('click', () => {
+      const note = activeReaderNote;
+      readerDialog.close();
+      if (note) openNoteDialog(note);
     });
   }
 
