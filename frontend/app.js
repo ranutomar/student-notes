@@ -587,26 +587,46 @@
       .replace(/\*([^*]+)\*/g, '<em>$1</em>');
   }
 
-  function renderMarkdownHtml(raw) {
+  function renderMarkdownHtml(raw, interactiveChecklists = false) {
     const lines = (raw || '').split('\n');
     const out = [];
-    let inList = false;
+    let listType = null; // 'ul' | 'checklist'
 
-    for (const line of lines) {
+    const closeList = () => {
+      if (listType) {
+        out.push('</ul>');
+        listType = null;
+      }
+    };
+
+    lines.forEach((line, idx) => {
       const trimmed = line.trim();
+      const checkMatch = trimmed.match(/^-\s+\[([ xX])\]\s*(.*)$/);
+      if (checkMatch) {
+        if (listType !== 'checklist') {
+          closeList();
+          out.push('<ul class="checklist">');
+          listType = 'checklist';
+        }
+        const checked = checkMatch[1].toLowerCase() === 'x';
+        const label = formatInlineMarkdown(escapeHtml(checkMatch[2]));
+        const disabledAttr = interactiveChecklists ? '' : ' disabled';
+        out.push(
+          `<li class="checklist-item${checked ? ' is-done' : ''}"><input type="checkbox" data-line-index="${idx}"${checked ? ' checked' : ''}${disabledAttr}><span>${label}</span></li>`
+        );
+        return;
+      }
       if (/^[-*]\s+/.test(trimmed)) {
-        if (!inList) {
+        if (listType !== 'ul') {
+          closeList();
           out.push('<ul>');
-          inList = true;
+          listType = 'ul';
         }
         const item = formatInlineMarkdown(escapeHtml(trimmed.replace(/^[-*]\s+/, '')));
         out.push(`<li>${item}</li>`);
-        continue;
+        return;
       }
-      if (inList) {
-        out.push('</ul>');
-        inList = false;
-      }
+      closeList();
       if (/^#{1,3}\s+/.test(trimmed)) {
         const level = Math.min(3, trimmed.match(/^#+/)[0].length);
         const text = formatInlineMarkdown(escapeHtml(trimmed.replace(/^#{1,3}\s+/, '')));
@@ -616,8 +636,8 @@
       } else {
         out.push(`<p>${formatInlineMarkdown(escapeHtml(line))}</p>`);
       }
-    }
-    if (inList) out.push('</ul>');
+    });
+    closeList();
     return out.join('') || '<p class="field-hint">Nothing to preview yet.</p>';
   }
 
@@ -698,9 +718,35 @@
         readerTags.appendChild(span);
       }
     }
-    readerBody.innerHTML = renderMarkdownHtml(note.content || '');
+    readerBody.innerHTML = renderMarkdownHtml(note.content || '', true);
     readerPinBtn.textContent = note.pinned ? 'Unpin' : 'Pin';
     readerDialog.showModal();
+  }
+
+  if (readerBody) {
+    readerBody.addEventListener('change', async (e) => {
+      const checkbox = e.target.closest('input[type="checkbox"][data-line-index]');
+      if (!checkbox || !activeReaderNote) return;
+      const idx = Number(checkbox.dataset.lineIndex);
+      const lines = (activeReaderNote.content || '').split('\n');
+      if (lines[idx] === undefined) return;
+      lines[idx] = lines[idx].replace(
+        /^(\s*-\s+\[)[ xX](\])/,
+        `$1${checkbox.checked ? 'x' : ' '}$2`
+      );
+      const updatedContent = lines.join('\n');
+      try {
+        const res = await api(`/api/notes/${activeReaderNote._id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ content: updatedContent }),
+        });
+        activeReaderNote = res.note;
+        readerBody.innerHTML = renderMarkdownHtml(activeReaderNote.content || '', true);
+        await loadNotes();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
   }
 
   if (readerClose) {
