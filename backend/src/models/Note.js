@@ -1,12 +1,16 @@
 const crypto = require('crypto');
 const { readDb, updateDb } = require('../config/db');
 
-async function findNotesByUser(userId, { search = '', tag = '', pinned = false } = {}) {
+async function findNotesByUser(
+  userId,
+  { search = '', tag = '', pinned = false, archived = false } = {}
+) {
   const db = await readDb();
   const userNotes = db.notes.filter((n) => n.user === userId);
 
   const tagSet = new Set();
   for (const note of userNotes) {
+    if (Boolean(note.archived) !== Boolean(archived)) continue;
     if (Array.isArray(note.tags)) {
       for (const t of note.tags) {
         if (t) tagSet.add(t);
@@ -18,6 +22,7 @@ async function findNotesByUser(userId, { search = '', tag = '', pinned = false }
   const normalizedTag = tag.trim().toLowerCase();
 
   const filtered = userNotes.filter((note) => {
+    if (Boolean(note.archived) !== Boolean(archived)) return false;
     if (pinned && !note.pinned) return false;
     if (normalizedTag && (!Array.isArray(note.tags) || !note.tags.includes(normalizedTag))) {
       return false;
@@ -68,6 +73,7 @@ async function createNote({
       content: content.trim(),
       tags,
       pinned: Boolean(pinned),
+      archived: false,
       color,
       createdAt: now,
       updatedAt: now,
@@ -103,6 +109,20 @@ async function toggleNotePin(id, userId, pinned) {
   });
 }
 
+async function toggleNoteArchive(id, userId, archived) {
+  return updateDb((db) => {
+    const note = db.notes.find((n) => n._id === id && n.user === userId);
+    if (!note) return null;
+
+    note.archived = typeof archived === 'boolean' ? archived : !Boolean(note.archived);
+    if (note.archived) {
+      note.pinned = false;
+    }
+    note.updatedAt = new Date().toISOString();
+    return note;
+  });
+}
+
 async function deleteNoteById(id, userId) {
   return updateDb((db) => {
     const idx = db.notes.findIndex((n) => n._id === id && n.user === userId);
@@ -118,5 +138,6 @@ module.exports = {
   createNote,
   updateNoteById,
   toggleNotePin,
+  toggleNoteArchive,
   deleteNoteById,
 };

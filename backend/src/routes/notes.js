@@ -5,6 +5,7 @@ const {
   createNote,
   updateNoteById,
   toggleNotePin,
+  toggleNoteArchive,
   deleteNoteById,
 } = require('../models/Note');
 const { requireAuth } = require('../middleware/auth');
@@ -47,8 +48,14 @@ router.get('/', async (req, res) => {
     const search = typeof req.query.search === 'string' ? req.query.search : '';
     const tag = typeof req.query.tag === 'string' ? req.query.tag : '';
     const pinned = req.query.pinned === 'true';
+    const archived = req.query.archived === 'true';
 
-    const result = await findNotesByUser(req.user.id, { search, tag, pinned });
+    const result = await findNotesByUser(req.user.id, {
+      search,
+      tag,
+      pinned,
+      archived,
+    });
     return res.json(result);
   } catch (err) {
     console.error('Get notes error:', err);
@@ -151,6 +158,22 @@ router.patch('/:id/pin', async (req, res) => {
   } catch (err) {
     console.error('Pin note error:', err);
     return res.status(500).json({ error: 'Failed to update pin status.' });
+  }
+});
+
+router.patch('/:id/archive', async (req, res) => {
+  try {
+    const desiredArchive =
+      typeof req.body.archived === 'boolean' ? req.body.archived : undefined;
+    const note = await toggleNoteArchive(req.params.id, req.user.id, desiredArchive);
+    if (!note) {
+      return res.status(404).json({ error: 'Note not found.' });
+    }
+
+    return res.json({ note });
+  } catch (err) {
+    console.error('Archive note error:', err);
+    return res.status(500).json({ error: 'Failed to update archive status.' });
   }
 });
 
