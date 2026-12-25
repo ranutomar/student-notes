@@ -4,8 +4,9 @@
     authMode: 'login',
     notes: [],
     tags: [],
-    activeFilter: 'all', // 'all' | 'pinned' | 'tag:<name>'
+    activeFilter: 'all', // 'all' | 'pinned' | 'archived' | 'tag:<name>'
     search: '',
+    sortBy: 'updated',
     editingNoteId: null,
     deletingNoteId: null,
   };
@@ -30,6 +31,7 @@
   const logoutBtn = document.getElementById('logout-btn');
   const searchInput = document.getElementById('search-input');
   const filterChips = document.getElementById('filter-chips');
+  const sortSelect = document.getElementById('sort-select');
 
   const pinnedSection = document.getElementById('pinned-section');
   const pinnedGrid = document.getElementById('pinned-grid');
@@ -411,12 +413,24 @@
     return card;
   }
 
+  function sortNoteList(list) {
+    const copy = [...list];
+    if (state.sortBy === 'title') {
+      copy.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    } else if (state.sortBy === 'created') {
+      copy.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    } else {
+      copy.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    }
+    return copy;
+  }
+
   function renderNotes() {
     pinnedGrid.innerHTML = '';
     notesGrid.innerHTML = '';
 
-    const pinned = state.notes.filter((n) => n.pinned);
-    const regular = state.notes.filter((n) => !n.pinned);
+    const pinned = sortNoteList(state.notes.filter((n) => n.pinned));
+    const regular = sortNoteList(state.notes.filter((n) => !n.pinned));
 
     for (const note of pinned) {
       pinnedGrid.appendChild(createNoteCard(note));
@@ -610,6 +624,13 @@
       loadNotes().catch((err) => showToast(err.message));
     }, 220);
   });
+
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      state.sortBy = sortSelect.value;
+      renderNotes();
+    });
+  }
 
   // Bootstrap session
   async function init() {

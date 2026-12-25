@@ -114,6 +114,14 @@
 
       <nav class="filter-bar" aria-label="Filter notes by tag">
         <div id="filter-chips" class="filter-chips"></div>
+        <div class="filter-controls">
+          <label for="sort-select" class="sr-only">Sort notes</label>
+          <select id="sort-select" class="sort-select" aria-label="Sort notes">
+            <option value="updated">Sort: Recently updated</option>
+            <option value="created">Sort: Recently created</option>
+            <option value="title">Sort: Title (A–Z)</option>
+          </select>
+        </div>
       </nav>
     </header>
 
