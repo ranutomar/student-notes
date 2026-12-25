@@ -51,7 +51,12 @@
 
         <div class="field">
           <label for="auth-password">Password</label>
-          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required>
+          <div class="password-input-wrap">
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required>
+            <button type="button" id="toggle-password-btn" class="btn btn-ghost btn-sm password-toggle" aria-label="Show password" aria-pressed="false">
+              Show
+            </button>
+          </div>
         </div>
 
         <p id="auth-error" class="form-error" role="alert" hidden></p>

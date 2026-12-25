@@ -22,6 +22,7 @@
   const authName = document.getElementById('auth-name');
   const authEmail = document.getElementById('auth-email');
   const authPassword = document.getElementById('auth-password');
+  const togglePasswordBtn = document.getElementById('toggle-password-btn');
   const authError = document.getElementById('auth-error');
   const authSubmit = document.getElementById('auth-submit');
 
@@ -174,6 +175,16 @@
 
   tabLogin.addEventListener('click', () => setAuthMode('login'));
   tabSignup.addEventListener('click', () => setAuthMode('signup'));
+
+  if (togglePasswordBtn) {
+    togglePasswordBtn.addEventListener('click', () => {
+      const showing = authPassword.type === 'text';
+      authPassword.type = showing ? 'password' : 'text';
+      togglePasswordBtn.textContent = showing ? 'Show' : 'Hide';
+      togglePasswordBtn.setAttribute('aria-pressed', String(!showing));
+      togglePasswordBtn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    });
+  }
 
   authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
