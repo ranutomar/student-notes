@@ -52,12 +52,14 @@ router.get('/', async (req, res) => {
     const tag = typeof req.query.tag === 'string' ? req.query.tag : '';
     const pinned = req.query.pinned === 'true';
     const archived = req.query.archived === 'true';
+    const untagged = req.query.untagged === 'true';
 
     const result = await findNotesByUser(req.user.id, {
       search,
       tag,
       pinned,
       archived,
+      untagged,
     });
     return res.json(result);
   } catch (err) {

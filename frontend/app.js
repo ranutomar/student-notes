@@ -392,6 +392,8 @@
       params.set('pinned', 'true');
     } else if (state.activeFilter === 'archived') {
       params.set('archived', 'true');
+    } else if (state.activeFilter === 'untagged') {
+      params.set('untagged', 'true');
     } else if (state.activeFilter.startsWith('tag:')) {
       params.set('tag', state.activeFilter.slice(4));
     }
@@ -454,6 +456,7 @@
 
     filterChips.appendChild(createChip('All Notes', 'all'));
     filterChips.appendChild(createChip('Pinned', 'pinned'));
+    filterChips.appendChild(createChip('Untagged', 'untagged'));
     filterChips.appendChild(createChip('Archived', 'archived'));
 
     for (const tag of state.tags) {

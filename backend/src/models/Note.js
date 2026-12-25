@@ -3,7 +3,7 @@ const { readDb, updateDb } = require('../config/db');
 
 async function findNotesByUser(
   userId,
-  { search = '', tag = '', pinned = false, archived = false } = {}
+  { search = '', tag = '', pinned = false, archived = false, untagged = false } = {}
 ) {
   const db = await readDb();
   const userNotes = db.notes.filter((n) => n.user === userId);
@@ -24,6 +24,7 @@ async function findNotesByUser(
   const filtered = userNotes.filter((note) => {
     if (Boolean(note.archived) !== Boolean(archived)) return false;
     if (pinned && !note.pinned) return false;
+    if (untagged && Array.isArray(note.tags) && note.tags.length > 0) return false;
     if (normalizedTag && (!Array.isArray(note.tags) || !note.tags.includes(normalizedTag))) {
       return false;
     }
