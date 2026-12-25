@@ -51,7 +51,14 @@ async function findNoteById(id, userId) {
   return db.notes.find((n) => n._id === id && n.user === userId) || null;
 }
 
-async function createNote({ user, title, content = '', tags = [], pinned = false }) {
+async function createNote({
+  user,
+  title,
+  content = '',
+  tags = [],
+  pinned = false,
+  color = 'default',
+}) {
   const now = new Date().toISOString();
   return updateDb((db) => {
     const note = {
@@ -61,6 +68,7 @@ async function createNote({ user, title, content = '', tags = [], pinned = false
       content: content.trim(),
       tags,
       pinned: Boolean(pinned),
+      color,
       createdAt: now,
       updatedAt: now,
     };
@@ -78,6 +86,7 @@ async function updateNoteById(id, userId, updates) {
     if (updates.content !== undefined) note.content = updates.content;
     if (updates.tags !== undefined) note.tags = updates.tags;
     if (updates.pinned !== undefined) note.pinned = updates.pinned;
+    if (updates.color !== undefined) note.color = updates.color;
     note.updatedAt = new Date().toISOString();
     return note;
   });

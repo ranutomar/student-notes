@@ -13,6 +13,14 @@ const router = express.Router();
 
 router.use(requireAuth);
 
+const ALLOWED_COLORS = new Set(['default', 'blue', 'green', 'amber', 'rose', 'purple']);
+
+function normalizeColor(rawColor) {
+  if (typeof rawColor !== 'string') return 'default';
+  const cleaned = rawColor.trim().toLowerCase();
+  return ALLOWED_COLORS.has(cleaned) ? cleaned : 'default';
+}
+
 function normalizeTags(rawTags) {
   if (!Array.isArray(rawTags)) {
     if (typeof rawTags === 'string') {
@@ -67,6 +75,7 @@ router.post('/', async (req, res) => {
     const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
     const tags = normalizeTags(req.body.tags);
     const pinned = Boolean(req.body.pinned);
+    const color = normalizeColor(req.body.color);
 
     if (!title) {
       return res.status(400).json({ error: 'Note title is required.' });
@@ -81,6 +90,7 @@ router.post('/', async (req, res) => {
       content: content.slice(0, 20000),
       tags,
       pinned,
+      color,
     });
 
     return res.status(201).json({ note });
@@ -111,6 +121,9 @@ router.put('/:id', async (req, res) => {
     }
     if (typeof req.body.pinned === 'boolean') {
       updates.pinned = req.body.pinned;
+    }
+    if (req.body.color !== undefined) {
+      updates.color = normalizeColor(req.body.color);
     }
 
     const note = await updateNoteById(req.params.id, req.user.id, updates);
@@ -155,6 +168,7 @@ router.post('/:id/duplicate', async (req, res) => {
       content: existing.content || '',
       tags: Array.isArray(existing.tags) ? [...existing.tags] : [],
       pinned: false,
+      color: existing.color || 'default',
     });
 
     return res.status(201).json({ note });
