@@ -38,6 +38,8 @@ function formatUser(user) {
   };
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 router.post('/signup', async (req, res) => {
   try {
     const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
@@ -45,16 +47,19 @@ router.post('/signup', async (req, res) => {
       typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body.password === 'string' ? req.body.password : '';
 
-    if (name.length < 2) {
-      return res.status(400).json({ error: 'Name must be at least 2 characters.' });
+    if (name.length < 2 || name.length > 80) {
+      return res.status(400).json({ error: 'Name must be between 2 and 80 characters.' });
     }
-    if (!email || !email.includes('@')) {
+    if (!email || !EMAIL_REGEX.test(email) || email.length > 120) {
       return res.status(400).json({ error: 'Please provide a valid email address.' });
     }
-    if (password.length < 6) {
+    if (password.length < 6 || password.length > 128) {
       return res
         .status(400)
-        .json({ error: 'Password must be at least 6 characters.' });
+        .json({ error: 'Password must be between 6 and 128 characters.' });
+    }
+    if (!password.trim()) {
+      return res.status(400).json({ error: 'Password cannot be only whitespace.' });
     }
 
     const existing = await findUserByEmail(email);
