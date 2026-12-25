@@ -106,7 +106,9 @@
           </button>
 
           <div class="user-menu">
-            <span id="user-name" class="user-name"></span>
+            <button type="button" id="account-btn" class="btn btn-ghost btn-sm user-name-btn" title="Account settings">
+              <span id="user-name" class="user-name"></span>
+            </button>
             <button type="button" id="export-btn" class="btn btn-ghost btn-sm" title="Export all notes as JSON">Export</button>
             <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Log Out</button>
           </div>
@@ -242,6 +244,38 @@
     <form method="dialog" class="modal-actions">
       <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
       <button value="delete" class="btn btn-danger">Delete</button>
+    </form>
+  </dialog>
+
+  <!-- Account Settings Dialog -->
+  <dialog id="account-dialog" class="modal modal-sm" aria-labelledby="account-dialog-title" closedby="any">
+    <div class="modal-header">
+      <h1 id="account-dialog-title" class="modal-title">Account Settings</h1>
+      <button type="button" id="account-close" class="btn btn-ghost btn-icon" aria-label="Close account settings">✕</button>
+    </div>
+
+    <form id="profile-form" class="modal-form" novalidate>
+      <div class="field">
+        <label for="profile-name">Display Name</label>
+        <input id="profile-name" type="text" minlength="2" maxlength="80" required autofocus>
+      </div>
+      <p id="profile-error" class="form-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary btn-sm">Update Name</button>
+    </form>
+
+    <hr class="modal-divider">
+
+    <form id="password-form" class="modal-form" novalidate>
+      <div class="field">
+        <label for="current-password">Current Password</label>
+        <input id="current-password" type="password" required>
+      </div>
+      <div class="field">
+        <label for="new-password">New Password</label>
+        <input id="new-password" type="password" minlength="6" required>
+      </div>
+      <p id="password-error" class="form-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-ghost btn-sm">Change Password</button>
     </form>
   </dialog>
 

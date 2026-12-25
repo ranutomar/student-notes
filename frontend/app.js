@@ -28,6 +28,7 @@
   const authSubmit = document.getElementById('auth-submit');
 
   const userNameEl = document.getElementById('user-name');
+  const accountBtn = document.getElementById('account-btn');
   const exportBtn = document.getElementById('export-btn');
   const logoutBtn = document.getElementById('logout-btn');
   const searchInput = document.getElementById('search-input');
@@ -79,6 +80,15 @@
   const deleteDialog = document.getElementById('delete-dialog');
   const deleteNoteName = document.getElementById('delete-note-name');
   const clearArchivedDialog = document.getElementById('clear-archived-dialog');
+  const accountDialog = document.getElementById('account-dialog');
+  const accountClose = document.getElementById('account-close');
+  const profileForm = document.getElementById('profile-form');
+  const profileNameInput = document.getElementById('profile-name');
+  const profileError = document.getElementById('profile-error');
+  const passwordForm = document.getElementById('password-form');
+  const currentPasswordInput = document.getElementById('current-password');
+  const newPasswordInput = document.getElementById('new-password');
+  const passwordError = document.getElementById('password-error');
 
   let toastTimer = null;
   let searchTimer = null;
@@ -255,6 +265,64 @@
       authSubmit.disabled = false;
     }
   });
+
+  if (accountBtn && accountDialog) {
+    accountBtn.addEventListener('click', () => {
+      profileNameInput.value = state.user ? state.user.name : '';
+      profileError.hidden = true;
+      passwordError.hidden = true;
+      passwordForm.reset();
+      accountDialog.showModal();
+    });
+
+    accountClose.addEventListener('click', () => accountDialog.close());
+
+    profileForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      profileError.hidden = true;
+      const name = profileNameInput.value.trim();
+      if (name.length < 2) {
+        profileError.textContent = 'Name must be at least 2 characters.';
+        profileError.hidden = false;
+        return;
+      }
+      try {
+        const res = await api('/api/auth/profile', {
+          method: 'PUT',
+          body: JSON.stringify({ name }),
+        });
+        state.user = res.user;
+        userNameEl.textContent = state.user.name;
+        showToast('Display name updated.');
+      } catch (err) {
+        profileError.textContent = err.message;
+        profileError.hidden = false;
+      }
+    });
+
+    passwordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      passwordError.hidden = true;
+      const currentPassword = currentPasswordInput.value;
+      const newPassword = newPasswordInput.value;
+      if (!currentPassword || newPassword.length < 6) {
+        passwordError.textContent = 'New password must be at least 6 characters.';
+        passwordError.hidden = false;
+        return;
+      }
+      try {
+        await api('/api/auth/password', {
+          method: 'PUT',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        passwordForm.reset();
+        showToast('Password changed.');
+      } catch (err) {
+        passwordError.textContent = err.message;
+        passwordError.hidden = false;
+      }
+    });
+  }
 
   if (exportBtn) {
     exportBtn.addEventListener('click', () => {

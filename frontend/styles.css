@@ -818,6 +818,12 @@ dialog::backdrop {
   margin-top: 0.35rem;
 }
 
+.modal-divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.1rem 0;
+}
+
 /* Toast */
 .toast {
   position: fixed;
