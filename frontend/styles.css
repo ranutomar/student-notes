@@ -899,3 +899,27 @@ dialog::backdrop {
     bottom: 5rem;
   }
 }
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.note-card {
+  animation: card-enter 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-card,
+  .btn,
+  .color-swatch {
+    animation: none;
+    transition: none;
+  }
+}
