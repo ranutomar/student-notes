@@ -1,7 +1,12 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { findUserByEmail, createUser } = require('../models/User');
+const {
+  findUserById,
+  findUserByEmail,
+  createUser,
+  updateUserById,
+} = require('../models/User');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
@@ -127,6 +132,66 @@ router.post('/logout', (req, res) => {
 
 router.get('/me', requireAuth, (req, res) => {
   return res.json({ user: req.user });
+});
+
+router.put('/profile', requireAuth, async (req, res) => {
+  try {
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    if (name.length < 2 || name.length > 80) {
+      return res
+        .status(400)
+        .json({ error: 'Name must be between 2 and 80 characters.' });
+    }
+
+    const updated = await updateUserById(req.user.id, { name });
+    if (!updated) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const token = signToken(updated);
+    setAuthCookie(res, token);
+    return res.json({ user: formatUser(updated) });
+  } catch (err) {
+    console.error('Update profile error:', err);
+    return res.status(500).json({ error: 'Failed to update profile.' });
+  }
+});
+
+router.put('/password', requireAuth, async (req, res) => {
+  try {
+    const currentPassword =
+      typeof req.body.currentPassword === 'string' ? req.body.currentPassword : '';
+    const newPassword =
+      typeof req.body.newPassword === 'string' ? req.body.newPassword : '';
+
+    if (!currentPassword || !newPassword) {
+      return res
+        .status(400)
+        .json({ error: 'Current and new passwords are required.' });
+    }
+    if (newPassword.length < 6 || newPassword.length > 128 || !newPassword.trim()) {
+      return res
+        .status(400)
+        .json({ error: 'New password must be 6-128 non-whitespace characters.' });
+    }
+
+    const user = await findUserById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await updateUserById(user._id, { passwordHash });
+    return res.json({ message: 'Password updated successfully.' });
+  } catch (err) {
+    console.error('Update password error:', err);
+    return res.status(500).json({ error: 'Failed to update password.' });
+  }
 });
 
 module.exports = router;

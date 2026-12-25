@@ -1,6 +1,11 @@
 const crypto = require('crypto');
 const { readDb, updateDb } = require('../config/db');
 
+async function findUserById(id) {
+  const db = await readDb();
+  return db.users.find((u) => u._id === id) || null;
+}
+
 async function findUserByEmail(email) {
   const normalized = email.trim().toLowerCase();
   const db = await readDb();
@@ -31,4 +36,15 @@ async function createUser({ name, email, passwordHash }) {
   });
 }
 
-module.exports = { findUserByEmail, createUser };
+async function updateUserById(id, updates) {
+  return updateDb((db) => {
+    const user = db.users.find((u) => u._id === id);
+    if (!user) return null;
+    if (updates.name !== undefined) user.name = updates.name.trim();
+    if (updates.passwordHash !== undefined) user.passwordHash = updates.passwordHash;
+    user.updatedAt = new Date().toISOString();
+    return user;
+  });
+}
+
+module.exports = { findUserById, findUserByEmail, createUser, updateUserById };
