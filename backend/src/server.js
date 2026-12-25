@@ -1,10 +1,9 @@
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
-const mongoose = require('mongoose');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
-const { connectDB } = require('./config/db');
+const { initDB } = require('./config/db');
 const authRoutes = require('./routes/auth');
 const notesRoutes = require('./routes/notes');
 
@@ -21,28 +20,16 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (req, res) => {
-  const dbConnected = mongoose.connection.readyState === 1;
   res.json({
     ok: true,
-    dbConnected,
-    message: dbConnected
-      ? 'Server and MongoDB Atlas are connected.'
-      : 'Server is running, waiting for MongoDB Atlas connection.',
+    dbConnected: true,
+    storage: 'local-file',
+    message: 'Server and local file database are ready.',
   });
 });
 
-function requireDatabase(req, res, next) {
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({
-      error:
-        'Database is not connected yet. Please configure MONGODB_URI in backend/.env.',
-    });
-  }
-  return next();
-}
-
-app.use('/api/auth', requireDatabase, authRoutes);
-app.use('/api/notes', requireDatabase, notesRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/notes', notesRoutes);
 
 app.use(express.static(FRONTEND_DIR));
 
@@ -51,15 +38,13 @@ app.get('*', (req, res) => {
 });
 
 async function startServer() {
-  try {
-    await connectDB();
-  } catch (err) {
-    console.error('MongoDB Atlas connection failed:', err.message);
-  }
-
+  await initDB();
   app.listen(PORT, () => {
     console.log(`Student Notes server listening on http://localhost:${PORT}`);
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

@@ -1,15 +1,16 @@
 const express = require('express');
-const mongoose = require('mongoose');
-const Note = require('../models/Note');
+const {
+  findNotesByUser,
+  createNote,
+  updateNoteById,
+  toggleNotePin,
+  deleteNoteById,
+} = require('../models/Note');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
 router.use(requireAuth);
-
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 function normalizeTags(rawTags) {
   if (!Array.isArray(rawTags)) {
@@ -34,32 +35,12 @@ function normalizeTags(rawTags) {
 
 router.get('/', async (req, res) => {
   try {
-    const filter = { user: req.user.id };
+    const search = typeof req.query.search === 'string' ? req.query.search : '';
+    const tag = typeof req.query.tag === 'string' ? req.query.tag : '';
+    const pinned = req.query.pinned === 'true';
 
-    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-    if (search) {
-      const regex = new RegExp(escapeRegex(search), 'i');
-      filter.$or = [{ title: regex }, { content: regex }, { tags: regex }];
-    }
-
-    const tag = typeof req.query.tag === 'string' ? req.query.tag.trim().toLowerCase() : '';
-    if (tag) {
-      filter.tags = tag;
-    }
-
-    if (req.query.pinned === 'true') {
-      filter.pinned = true;
-    }
-
-    const [notes, allTags] = await Promise.all([
-      Note.find(filter).sort({ pinned: -1, updatedAt: -1 }).lean(),
-      Note.distinct('tags', { user: req.user.id }),
-    ]);
-
-    return res.json({
-      notes,
-      tags: allTags.filter(Boolean).sort((a, b) => a.localeCompare(b)),
-    });
+    const result = await findNotesByUser(req.user.id, { search, tag, pinned });
+    return res.json(result);
   } catch (err) {
     console.error('Get notes error:', err);
     return res.status(500).json({ error: 'Failed to load notes.' });
@@ -76,11 +57,14 @@ router.post('/', async (req, res) => {
     if (!title) {
       return res.status(400).json({ error: 'Note title is required.' });
     }
+    if (title.length > 150) {
+      return res.status(400).json({ error: 'Note title must be 150 characters or fewer.' });
+    }
 
-    const note = await Note.create({
+    const note = await createNote({
       user: req.user.id,
       title,
-      content,
+      content: content.slice(0, 20000),
       tags,
       pinned,
     });
@@ -94,20 +78,19 @@ router.post('/', async (req, res) => {
 
 router.put('/:id', async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: 'Invalid note ID.' });
-    }
-
     const updates = {};
     if (typeof req.body.title === 'string') {
       const title = req.body.title.trim();
       if (!title) {
         return res.status(400).json({ error: 'Note title cannot be empty.' });
       }
+      if (title.length > 150) {
+        return res.status(400).json({ error: 'Note title must be 150 characters or fewer.' });
+      }
       updates.title = title;
     }
     if (typeof req.body.content === 'string') {
-      updates.content = req.body.content.trim();
+      updates.content = req.body.content.trim().slice(0, 20000);
     }
     if (req.body.tags !== undefined) {
       updates.tags = normalizeTags(req.body.tags);
@@ -116,12 +99,7 @@ router.put('/:id', async (req, res) => {
       updates.pinned = req.body.pinned;
     }
 
-    const note = await Note.findOneAndUpdate(
-      { _id: req.params.id, user: req.user.id },
-      { $set: updates },
-      { new: true, runValidators: true }
-    );
-
+    const note = await updateNoteById(req.params.id, req.user.id, updates);
     if (!note) {
       return res.status(404).json({ error: 'Note not found.' });
     }
@@ -135,18 +113,12 @@ router.put('/:id', async (req, res) => {
 
 router.patch('/:id/pin', async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: 'Invalid note ID.' });
-    }
-
-    const note = await Note.findOne({ _id: req.params.id, user: req.user.id });
+    const desiredPin =
+      typeof req.body.pinned === 'boolean' ? req.body.pinned : undefined;
+    const note = await toggleNotePin(req.params.id, req.user.id, desiredPin);
     if (!note) {
       return res.status(404).json({ error: 'Note not found.' });
     }
-
-    note.pinned =
-      typeof req.body.pinned === 'boolean' ? req.body.pinned : !note.pinned;
-    await note.save();
 
     return res.json({ note });
   } catch (err) {
@@ -157,15 +129,7 @@ router.patch('/:id/pin', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: 'Invalid note ID.' });
-    }
-
-    const deleted = await Note.findOneAndDelete({
-      _id: req.params.id,
-      user: req.user.id,
-    });
-
+    const deleted = await deleteNoteById(req.params.id, req.user.id);
     if (!deleted) {
       return res.status(404).json({ error: 'Note not found.' });
     }
