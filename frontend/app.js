@@ -37,6 +37,7 @@
   const filterChips = document.getElementById('filter-chips');
   const clearArchivedBtn = document.getElementById('clear-archived-btn');
   const clearFiltersBtn = document.getElementById('clear-filters-btn');
+  const densityToggleBtn = document.getElementById('density-toggle-btn');
   const sortSelect = document.getElementById('sort-select');
   const statsBar = document.getElementById('stats-bar');
 
@@ -1074,6 +1075,30 @@
       state.activeFilter = 'all';
       searchInput.value = '';
       loadNotes().catch((err) => showToast(err.message));
+    });
+  }
+
+  if (densityToggleBtn) {
+    const applyDensity = (compact) => {
+      document.body.classList.toggle('is-compact', compact);
+      densityToggleBtn.textContent = compact ? 'Comfortable' : 'Compact';
+      densityToggleBtn.setAttribute('aria-pressed', String(compact));
+    };
+    let isCompact = false;
+    try {
+      isCompact = localStorage.getItem('notes-density') === 'compact';
+    } catch {
+      isCompact = false;
+    }
+    applyDensity(isCompact);
+    densityToggleBtn.addEventListener('click', () => {
+      isCompact = !isCompact;
+      try {
+        localStorage.setItem('notes-density', isCompact ? 'compact' : 'comfortable');
+      } catch {
+        // Ignore storage errors
+      }
+      applyDensity(isCompact);
     });
   }
 
