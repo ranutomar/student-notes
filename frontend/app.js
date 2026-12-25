@@ -271,6 +271,8 @@
     }
     if (state.activeFilter === 'pinned') {
       params.set('pinned', 'true');
+    } else if (state.activeFilter === 'archived') {
+      params.set('archived', 'true');
     } else if (state.activeFilter.startsWith('tag:')) {
       params.set('tag', state.activeFilter.slice(4));
     }
@@ -300,6 +302,7 @@
 
     filterChips.appendChild(createChip('All Notes', 'all'));
     filterChips.appendChild(createChip('Pinned', 'pinned'));
+    filterChips.appendChild(createChip('Archived', 'archived'));
 
     for (const tag of state.tags) {
       filterChips.appendChild(createChip(`#${tag}`, `tag:${tag}`));
@@ -389,13 +392,19 @@
     dupBtn.title = 'Duplicate note';
     dupBtn.addEventListener('click', () => duplicateNote(note));
 
+    const arcBtn = document.createElement('button');
+    arcBtn.type = 'button';
+    arcBtn.className = 'btn btn-ghost btn-sm';
+    arcBtn.textContent = note.archived ? 'Restore' : 'Archive';
+    arcBtn.addEventListener('click', () => toggleArchive(note));
+
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn btn-ghost btn-sm';
     delBtn.textContent = 'Delete';
     delBtn.addEventListener('click', () => openDeleteDialog(note));
 
-    actions.append(editBtn, dupBtn, delBtn);
+    actions.append(editBtn, dupBtn, arcBtn, delBtn);
     foot.append(date, actions);
     card.appendChild(foot);
 
@@ -435,6 +444,19 @@
       await api(`/api/notes/${note._id}/duplicate`, { method: 'POST' });
       await loadNotes();
       showToast('Note duplicated.');
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  async function toggleArchive(note) {
+    try {
+      await api(`/api/notes/${note._id}/archive`, {
+        method: 'PATCH',
+        body: JSON.stringify({ archived: !note.archived }),
+      });
+      await loadNotes();
+      showToast(note.archived ? 'Note restored.' : 'Note archived.');
     } catch (err) {
       showToast(err.message);
     }
