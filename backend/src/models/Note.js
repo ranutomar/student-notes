@@ -1,36 +1,107 @@
-const mongoose = require('mongoose');
+const crypto = require('crypto');
+const { readDb, updateDb } = require('../config/db');
 
-const noteSchema = new mongoose.Schema(
-  {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 150,
-    },
-    content: {
-      type: String,
-      default: '',
-      maxlength: 20000,
-    },
-    tags: {
-      type: [String],
-      default: [],
-    },
-    pinned: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  { timestamps: true }
-);
+async function findNotesByUser(userId, { search = '', tag = '', pinned = false } = {}) {
+  const db = await readDb();
+  const userNotes = db.notes.filter((n) => n.user === userId);
 
-noteSchema.index({ user: 1, pinned: -1, updatedAt: -1 });
+  const tagSet = new Set();
+  for (const note of userNotes) {
+    if (Array.isArray(note.tags)) {
+      for (const t of note.tags) {
+        if (t) tagSet.add(t);
+      }
+    }
+  }
 
-module.exports = mongoose.model('Note', noteSchema);
+  const normalizedSearch = search.trim().toLowerCase();
+  const normalizedTag = tag.trim().toLowerCase();
+
+  const filtered = userNotes.filter((note) => {
+    if (pinned && !note.pinned) return false;
+    if (normalizedTag && (!Array.isArray(note.tags) || !note.tags.includes(normalizedTag))) {
+      return false;
+    }
+    if (normalizedSearch) {
+      const inTitle = (note.title || '').toLowerCase().includes(normalizedSearch);
+      const inContent = (note.content || '').toLowerCase().includes(normalizedSearch);
+      const inTags =
+        Array.isArray(note.tags) &&
+        note.tags.some((t) => t.toLowerCase().includes(normalizedSearch));
+      if (!inTitle && !inContent && !inTags) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+      return a.pinned ? -1 : 1;
+    }
+    return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+  });
+
+  return {
+    notes: filtered,
+    tags: Array.from(tagSet).sort((a, b) => a.localeCompare(b)),
+  };
+}
+
+async function createNote({ user, title, content = '', tags = [], pinned = false }) {
+  const now = new Date().toISOString();
+  return updateDb((db) => {
+    const note = {
+      _id: crypto.randomUUID(),
+      user,
+      title: title.trim(),
+      content: content.trim(),
+      tags,
+      pinned: Boolean(pinned),
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.notes.push(note);
+    return note;
+  });
+}
+
+async function updateNoteById(id, userId, updates) {
+  return updateDb((db) => {
+    const note = db.notes.find((n) => n._id === id && n.user === userId);
+    if (!note) return null;
+
+    if (updates.title !== undefined) note.title = updates.title;
+    if (updates.content !== undefined) note.content = updates.content;
+    if (updates.tags !== undefined) note.tags = updates.tags;
+    if (updates.pinned !== undefined) note.pinned = updates.pinned;
+    note.updatedAt = new Date().toISOString();
+    return note;
+  });
+}
+
+async function toggleNotePin(id, userId, pinned) {
+  return updateDb((db) => {
+    const note = db.notes.find((n) => n._id === id && n.user === userId);
+    if (!note) return null;
+
+    note.pinned = typeof pinned === 'boolean' ? pinned : !note.pinned;
+    note.updatedAt = new Date().toISOString();
+    return note;
+  });
+}
+
+async function deleteNoteById(id, userId) {
+  return updateDb((db) => {
+    const idx = db.notes.findIndex((n) => n._id === id && n.user === userId);
+    if (idx === -1) return false;
+    db.notes.splice(idx, 1);
+    return true;
+  });
+}
+
+module.exports = {
+  findNotesByUser,
+  createNote,
+  updateNoteById,
+  toggleNotePin,
+  deleteNoteById,
+};

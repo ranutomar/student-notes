@@ -1,7 +1,7 @@
 {
   "name": "student-notes-backend",
   "version": "1.0.0",
-  "description": "Express + MongoDB Atlas backend for Student Notes app",
+  "description": "Express + local file database backend for Student Notes app",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -12,7 +12,6 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.12.1"
+    "jsonwebtoken": "^9.0.2"
   }
 }

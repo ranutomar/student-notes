@@ -1,28 +1,34 @@
-const mongoose = require('mongoose');
+const crypto = require('crypto');
+const { readDb, updateDb } = require('../config/db');
 
-const userSchema = new mongoose.Schema(
-  {
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-      minlength: 2,
-      maxlength: 80,
-    },
-    email: {
-      type: String,
-      required: true,
-      unique: true,
-      lowercase: true,
-      trim: true,
-      maxlength: 120,
-    },
-    passwordHash: {
-      type: String,
-      required: true,
-    },
-  },
-  { timestamps: true }
-);
+async function findUserByEmail(email) {
+  const normalized = email.trim().toLowerCase();
+  const db = await readDb();
+  return db.users.find((u) => u.email === normalized) || null;
+}
 
-module.exports = mongoose.model('User', userSchema);
+async function createUser({ name, email, passwordHash }) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const now = new Date().toISOString();
+
+  return updateDb((db) => {
+    if (db.users.some((u) => u.email === normalizedEmail)) {
+      const err = new Error('An account with this email already exists.');
+      err.code = 'DUPLICATE_EMAIL';
+      throw err;
+    }
+
+    const user = {
+      _id: crypto.randomUUID(),
+      name: name.trim(),
+      email: normalizedEmail,
+      passwordHash,
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.users.push(user);
+    return user;
+  });
+}
+
+module.exports = { findUserByEmail, createUser };
