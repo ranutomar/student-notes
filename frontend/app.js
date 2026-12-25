@@ -597,6 +597,13 @@
   noteDialogClose.addEventListener('click', () => noteDialog.close());
   noteCancelBtn.addEventListener('click', () => noteDialog.close());
 
+  noteForm.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      noteForm.requestSubmit();
+    }
+  });
+
   noteForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     noteError.hidden = true;
