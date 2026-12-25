@@ -176,6 +176,48 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.editor-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.markdown-preview {
+  min-height: 140px;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background-color: var(--bg);
+  padding: 0.75rem 0.9rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.markdown-preview h1,
+.markdown-preview h2,
+.markdown-preview h3 {
+  margin: 0.4rem 0;
+  font-size: 1.05rem;
+}
+
+.markdown-preview p {
+  margin: 0.35rem 0;
+}
+
+.markdown-preview ul {
+  margin: 0.35rem 0;
+  padding-left: 1.25rem;
+}
+
+.markdown-preview code {
+  background-color: var(--surface-alt);
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em;
+}
+
 .field input,
 .field textarea,
 .search-input {

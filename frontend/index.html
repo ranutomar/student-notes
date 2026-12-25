@@ -176,9 +176,13 @@
       <div class="field">
         <div class="field-label-row">
           <label for="note-content">Content</label>
-          <span id="note-content-stats" class="field-counter">0 words · 0 chars</span>
+          <div class="editor-meta-actions">
+            <span id="note-content-stats" class="field-counter">0 words · 0 chars</span>
+            <button type="button" id="note-preview-toggle" class="btn btn-ghost btn-sm">Preview</button>
+          </div>
         </div>
         <textarea id="note-content" name="content" rows="7" maxlength="20000" placeholder="Write lecture notes, key formulas, or reminders..."></textarea>
+        <div id="note-preview-box" class="markdown-preview" hidden></div>
       </div>
 
       <div class="field">

@@ -58,6 +58,8 @@
   const noteTitleCount = document.getElementById('note-title-count');
   const noteContentInput = document.getElementById('note-content');
   const noteContentStats = document.getElementById('note-content-stats');
+  const notePreviewToggle = document.getElementById('note-preview-toggle');
+  const notePreviewBox = document.getElementById('note-preview-box');
   const noteTagsInput = document.getElementById('note-tags');
   const noteColorPicker = document.getElementById('note-color-picker');
   const notePinnedInput = document.getElementById('note-pinned');
@@ -557,6 +559,75 @@
     }
   }
 
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatInlineMarkdown(escaped) {
+    return escaped
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  }
+
+  function renderMarkdownHtml(raw) {
+    const lines = (raw || '').split('\n');
+    const out = [];
+    let inList = false;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (/^[-*]\s+/.test(trimmed)) {
+        if (!inList) {
+          out.push('<ul>');
+          inList = true;
+        }
+        const item = formatInlineMarkdown(escapeHtml(trimmed.replace(/^[-*]\s+/, '')));
+        out.push(`<li>${item}</li>`);
+        continue;
+      }
+      if (inList) {
+        out.push('</ul>');
+        inList = false;
+      }
+      if (/^#{1,3}\s+/.test(trimmed)) {
+        const level = Math.min(3, trimmed.match(/^#+/)[0].length);
+        const text = formatInlineMarkdown(escapeHtml(trimmed.replace(/^#{1,3}\s+/, '')));
+        out.push(`<h${level}>${text}</h${level}>`);
+      } else if (trimmed === '') {
+        out.push('<br>');
+      } else {
+        out.push(`<p>${formatInlineMarkdown(escapeHtml(line))}</p>`);
+      }
+    }
+    if (inList) out.push('</ul>');
+    return out.join('') || '<p class="field-hint">Nothing to preview yet.</p>';
+  }
+
+  let isPreviewMode = false;
+
+  function setPreviewMode(enabled) {
+    isPreviewMode = Boolean(enabled);
+    if (!notePreviewBox || !notePreviewToggle) return;
+    noteContentInput.hidden = isPreviewMode;
+    notePreviewBox.hidden = !isPreviewMode;
+    notePreviewToggle.textContent = isPreviewMode ? 'Edit' : 'Preview';
+    if (isPreviewMode) {
+      notePreviewBox.innerHTML = renderMarkdownHtml(noteContentInput.value);
+    }
+  }
+
+  if (notePreviewToggle) {
+    notePreviewToggle.addEventListener('click', () => {
+      setPreviewMode(!isPreviewMode);
+    });
+  }
+
   function updateContentStats() {
     if (!noteContentStats) return;
     const text = noteContentInput.value;
@@ -597,6 +668,7 @@
     updateTitleCounter();
     noteContentInput.value = note ? note.content || '' : '';
     updateContentStats();
+    setPreviewMode(false);
     noteTagsInput.value =
       note && Array.isArray(note.tags) ? note.tags.join(', ') : '';
     setSelectedColor(note && note.color ? note.color : 'default');
