@@ -1,6 +1,6 @@
 # Student Notes
 
-A full-stack student notes application built with vanilla HTML, CSS, and JavaScript in `frontend/`, Node.js + Express in `backend/`, and MongoDB Atlas for persistence.
+A full-stack student notes application built with vanilla HTML, CSS, and JavaScript in `frontend/`, Node.js + Express in `backend/`, and a local JSON file database (`backend/data/db.json`, ignored by Git).
 
 ## Features
 
@@ -45,16 +45,16 @@ npm install
 
 ### 2. Configure Environment Variables
 
-Copy `backend/.env.example` to `backend/.env` and fill in your values:
+Copy `backend/.env.example` to `backend/.env` and customize if needed:
 
 ```env
 PORT=5000
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-url>/student-notes?retryWrites=true&w=majority
+DB_FILE=./data/db.json
 JWT_SECRET=replace-with-a-long-random-secret
 CLIENT_ORIGIN=http://localhost:5000
 ```
 
-> **Note:** `backend/.env` is listed in `.gitignore` and should never be committed.
+> **Note:** `backend/.env` and `backend/data/` are listed in `.gitignore` and should never be committed.
 
 ### 3. Run the App
 
