@@ -7,6 +7,8 @@
     activeFilter: 'all', // 'all' | 'pinned' | 'archived' | 'tag:<name>'
     search: '',
     sortBy: 'updated',
+    selectMode: false,
+    selectedIds: new Set(),
     editingNoteId: null,
     deletingNoteId: null,
   };
@@ -36,6 +38,12 @@
   const searchInput = document.getElementById('search-input');
   const filterChips = document.getElementById('filter-chips');
   const clearArchivedBtn = document.getElementById('clear-archived-btn');
+  const selectModeBtn = document.getElementById('select-mode-btn');
+  const bulkBar = document.getElementById('bulk-bar');
+  const bulkCount = document.getElementById('bulk-count');
+  const bulkPinBtn = document.getElementById('bulk-pin-btn');
+  const bulkArchiveBtn = document.getElementById('bulk-archive-btn');
+  const bulkDeleteBtn = document.getElementById('bulk-delete-btn');
   const clearFiltersBtn = document.getElementById('clear-filters-btn');
   const densityToggleBtn = document.getElementById('density-toggle-btn');
   const sortSelect = document.getElementById('sort-select');
@@ -486,14 +494,30 @@
   }
 
   function createNoteCard(note) {
+    const isSelected = state.selectMode && state.selectedIds.has(note._id);
     const card = document.createElement('article');
-    card.className = `note-card${note.pinned ? ' is-pinned' : ''}`;
+    card.className = `note-card${note.pinned ? ' is-pinned' : ''}${isSelected ? ' is-selected' : ''}`;
     if (note.color && note.color !== 'default') {
       card.dataset.color = note.color;
     }
 
     const head = document.createElement('div');
     head.className = 'note-card-head';
+
+    if (state.selectMode) {
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'select-checkbox';
+      cb.checked = isSelected;
+      cb.setAttribute('aria-label', `Select ${note.title}`);
+      cb.addEventListener('change', () => {
+        if (cb.checked) state.selectedIds.add(note._id);
+        else state.selectedIds.delete(note._id);
+        card.classList.toggle('is-selected', cb.checked);
+        updateBulkBar();
+      });
+      head.appendChild(cb);
+    }
 
     const title = document.createElement('h3');
     title.className = 'note-title';
@@ -1048,6 +1072,68 @@
       loadNotes().catch((err) => showToast(err.message));
     }, 220);
   });
+
+  function updateBulkBar() {
+    if (!bulkBar || !bulkCount) return;
+    bulkBar.hidden = !state.selectMode;
+    bulkCount.textContent = `${state.selectedIds.size} selected`;
+  }
+
+  if (selectModeBtn) {
+    selectModeBtn.addEventListener('click', () => {
+      state.selectMode = !state.selectMode;
+      state.selectedIds.clear();
+      selectModeBtn.setAttribute('aria-pressed', String(state.selectMode));
+      selectModeBtn.textContent = state.selectMode ? 'Done' : 'Select';
+      updateBulkBar();
+      renderNotes();
+    });
+  }
+
+  async function runBulkAction(action) {
+    const ids = Array.from(state.selectedIds);
+    if (ids.length === 0) {
+      showToast('Select at least one note first.');
+      return;
+    }
+    if (action === 'delete' && !window.confirm(`Delete ${ids.length} selected note(s)?`)) {
+      return;
+    }
+    try {
+      await Promise.all(
+        ids.map((id) => {
+          if (action === 'pin') {
+            return api(`/api/notes/${id}/pin`, {
+              method: 'PATCH',
+              body: JSON.stringify({ pinned: true }),
+            });
+          }
+          if (action === 'archive') {
+            return api(`/api/notes/${id}/archive`, {
+              method: 'PATCH',
+              body: JSON.stringify({ archived: true }),
+            });
+          }
+          return api(`/api/notes/${id}`, { method: 'DELETE' });
+        })
+      );
+      state.selectedIds.clear();
+      state.selectMode = false;
+      if (selectModeBtn) {
+        selectModeBtn.setAttribute('aria-pressed', 'false');
+        selectModeBtn.textContent = 'Select';
+      }
+      updateBulkBar();
+      await loadNotes();
+      showToast(`Updated ${ids.length} note(s).`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  if (bulkPinBtn) bulkPinBtn.addEventListener('click', () => runBulkAction('pin'));
+  if (bulkArchiveBtn) bulkArchiveBtn.addEventListener('click', () => runBulkAction('archive'));
+  if (bulkDeleteBtn) bulkDeleteBtn.addEventListener('click', () => runBulkAction('delete'));
 
   if (clearArchivedBtn && clearArchivedDialog) {
     clearArchivedBtn.addEventListener('click', () => {

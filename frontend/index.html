@@ -120,6 +120,9 @@
       <nav class="filter-bar" aria-label="Filter notes by tag">
         <div id="filter-chips" class="filter-chips"></div>
         <div class="filter-controls">
+          <button type="button" id="select-mode-btn" class="btn btn-ghost btn-sm" aria-pressed="false">
+            Select
+          </button>
           <button type="button" id="clear-archived-btn" class="btn btn-danger btn-sm" hidden>
             Clear archived
           </button>
@@ -140,6 +143,15 @@
     </header>
 
     <main class="main-content">
+      <div id="bulk-bar" class="bulk-bar" hidden>
+        <span id="bulk-count" class="bulk-count">0 selected</span>
+        <div class="bulk-actions">
+          <button type="button" id="bulk-pin-btn" class="btn btn-ghost btn-sm">Pin</button>
+          <button type="button" id="bulk-archive-btn" class="btn btn-ghost btn-sm">Archive</button>
+          <button type="button" id="bulk-delete-btn" class="btn btn-danger btn-sm">Delete</button>
+        </div>
+      </div>
+
       <div id="stats-bar" class="stats-bar" aria-label="Notes summary" hidden></div>
 
       <section id="pinned-section" class="notes-section" hidden aria-labelledby="pinned-heading">
